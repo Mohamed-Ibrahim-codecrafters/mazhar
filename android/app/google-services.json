@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "724264872819",
+    "project_id": "su-hesapey25",
+    "storage_bucket": "su-hesapey25.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:724264872819:android:7eeebba38d3e1a0eec3306",
+        "android_client_info": {
+          "package_name": "com.example.su_hesapey25"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzSE0-SXJsM5CwPT78VhxICPTfdpv-kKU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

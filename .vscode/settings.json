@@ -1,0 +1,9 @@
+{
+    "cmake.ignoreCMakeListsMissing": true,
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "files.associations": {
+        "*.rc": "cpp",
+        "*.rh": "cpp"
+    },
+    "C_Cpp.errorSquiggles": "disabled"
+}

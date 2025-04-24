@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import 'package:su_hesapey25/dashboard_screen.dart';
+import 'package:su_hesapey25/screens.dart/ExpiredInstallmentsCustomersScreen.dart';
+import 'package:su_hesapey25/screens.dart/Expired_grce_customer.dart';
+import 'package:su_hesapey25/screens.dart/available_cars_screen.dart';
+import 'package:su_hesapey25/screens.dart/go_cash.dart';
+import 'package:su_hesapey25/screens.dart/go_grace.dart';
+import 'package:su_hesapey25/screens.dart/go_installment.dart';
+import 'package:su_hesapey25/screens.dart/go_loans.dart';
+import 'package:su_hesapey25/screens.dart/go_sold.dart';
+import 'package:su_hesapey25/screens.dart/house_expenses_screen.dart';
+import 'package:su_hesapey25/screens.dart/salary_screen.dart';
+import 'package:su_hesapey25/screens.dart/showroom_account_screen.dart';
+import 'package:su_hesapey25/screens.dart/summary_screen.dart';
+
+class DrawerMenu extends StatelessWidget {
+  const DrawerMenu({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      child: Container(
+        color: Color(0xFF1E3A8A), // لون أزرق احترافي للخلفية
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF1E3A8A), Color(0xFF475569)], // تدرج أنيق
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // SizedBox(height: 5),
+                  CircleAvatar(
+                    radius: 50,
+                    backgroundColor: Colors.white,
+                    backgroundImage: AssetImage('images/logo.jpg'),
+                    onBackgroundImageError:
+                        (e, stackTrace) =>
+                            Icon(Icons.error), // fallback إذا فشل تحميل الصورة
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white, // إطار أزرق حول الصورة
+                        ),
+                      ),
+                    ),
+                  ),
+                  // SizedBox(height: 10),
+                  Text(
+                    'معرض القرنى',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 20),
+            _buildDrawerItem(
+              context,
+              'شاشة التحكم',
+              DashboardScreen(),
+              Icons.home,
+            ),
+            _buildDrawerItem(
+              context,
+              'الأقساط',
+              Go_installment(),
+              Icons.payments,
+            ),
+            _buildDrawerItem(context, 'المهلة', Go_grace(), Icons.timer),
+            _buildDrawerItem(context, 'النقدى', Go_Cash(), Icons.money),
+            _buildDrawerItem(
+              context,
+              'المهلة المنتهية',
+              ExpiredGrceCustomer(),
+              Icons.access_time,
+            ),
+            _buildDrawerItem(
+              context,
+              'الأقساط المنتهية',
+              Expiredinstallmentscustomersscreen(),
+              Icons.done_all,
+            ),
+            _buildDrawerItem(
+              context,
+              'المبيعات',
+              Go_Sold(),
+              Icons.monetization_on_outlined,
+            ),
+            _buildDrawerItem(
+              context,
+              'السيارات الموجودة',
+              AvailableCarsScreen(),
+              Icons.directions_car,
+            ),
+            _buildDrawerItem(
+              context,
+              'مصروفات البيت',
+              HouseExpensesScreen(),
+              Icons.home,
+            ),
+            _buildDrawerItem(
+              context,
+              'حساب المعرض',
+              ShowroomAccountScreen(),
+              Icons.store,
+            ),
+            _buildDrawerItem(
+              context,
+              'الملخص',
+              SummaryScreen(),
+              Icons.insert_chart,
+            ),
+            _buildDrawerItem(
+              context,
+              'القروض',
+              Go_Loans(),
+              Icons.account_balance,
+            ),
+            _buildDrawerItem(
+              context,
+              'الراتب',
+              SalaryScreen(),
+              Icons.attach_money,
+            ),
+            SizedBox(height: 20),
+            _buildDrawerItem(
+              context,
+              'الرجوع لشاشة التحكم',
+              DashboardScreen(),
+              Icons.house,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  ListTile _buildDrawerItem(
+    BuildContext context,
+    String title,
+    Widget page,
+    IconData icon,
+  ) {
+    return ListTile(
+      leading: Icon(icon, color: Colors.white), // أيقونة بيضاء لكل عنصر
+      title: Text(title, style: TextStyle(color: Colors.white, fontSize: 18)),
+      onTap: () {
+        Navigator.push(context, MaterialPageRoute(builder: (context) => page));
+      },
+      tileColor: Colors.transparent, // بدون خلفية للعناصر
+      hoverColor: Colors.blue.shade900, // تأثير عند المرور
+    );
+  }
+}
