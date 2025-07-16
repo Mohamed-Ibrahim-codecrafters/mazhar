@@ -92,7 +92,7 @@ class _CashScreenState extends State<CashScreen> {
       double netPurchase = (purchaseValue * count) + purchaseExpenses;
       controllers[8].text = netPurchase.toStringAsFixed(2);
 
-      double netSale = (saleValue * count) + saleExpenses;
+      double netSale = (saleValue * count) - saleExpenses;
       controllers[14].text = netSale.toStringAsFixed(2);
     });
   }
@@ -144,12 +144,20 @@ class _CashScreenState extends State<CashScreen> {
       double stayDurationInDays = double.tryParse(controllers[18].text) ?? 0;
       double netPurchase = double.tryParse(controllers[8].text) ?? 0;
 
-      if (stayDurationInDays > 0 && netPurchase > 0) {
+      // حساب النسبة المئوية بغض النظر عن مدة البقاء
+      if (netPurchase > 0) {
+        double percentage = (totalProfit / netPurchase) * 100;
+        controllers[21].text = percentage.toStringAsFixed(2);
+      } else {
+        controllers[21].text = "";
+      }
+
+      // حساب الأرباح الشهرية والسنوية فقط إذا كانت مدة البقاء أكبر من صفر
+      if (stayDurationInDays > 0) {
         double stayDurationInMonths = stayDurationInDays / 30;
         double stayDurationInYears = stayDurationInDays / 365;
         double annualProfit = totalProfit / stayDurationInYears;
         double monthlyProfit = totalProfit / stayDurationInMonths;
-        double percentage = (totalProfit / netPurchase) * 100;
 
         if (stayDurationInYears < 1) {
           controllers[16].text = "-";
@@ -162,12 +170,9 @@ class _CashScreenState extends State<CashScreen> {
         } else {
           controllers[15].text = monthlyProfit.toStringAsFixed(2);
         }
-
-        controllers[21].text = percentage.toStringAsFixed(2);
       } else {
         controllers[16].text = "";
         controllers[15].text = "";
-        controllers[21].text = "";
       }
     });
   }
@@ -369,6 +374,7 @@ class _CashScreenState extends State<CashScreen> {
         ),
         readOnly: true,
         style: TextStyle(
+          fontFamily: 'Amiri',
           fontSize: 16,
           fontWeight: FontWeight.bold,
           color: Colors.black,
@@ -414,6 +420,7 @@ class _CashScreenState extends State<CashScreen> {
         border: OutlineInputBorder(),
         contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 10),
       ),
+      style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
     );
   }
 
@@ -431,6 +438,7 @@ class _CashScreenState extends State<CashScreen> {
         ),
         readOnly: true,
         style: TextStyle(
+          fontFamily: 'Amiri',
           fontSize: 16,
           fontWeight: FontWeight.bold,
           color: Colors.black,
@@ -438,6 +446,7 @@ class _CashScreenState extends State<CashScreen> {
       );
     } else {
       return TextField(
+        style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
         controller: controllers[index],
         decoration: InputDecoration(
           labelText: label,
@@ -468,7 +477,8 @@ class _CashScreenState extends State<CashScreen> {
             Text(
               title,
               style: TextStyle(
-                fontSize: 18,
+                fontFamily: 'Amiri',
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF1E3A8A),
               ),
@@ -513,6 +523,7 @@ class _CashScreenState extends State<CashScreen> {
             color: Colors.yellow,
             fontSize: 30,
             fontWeight: FontWeight.bold,
+            fontFamily: 'Amiri',
           ),
         ),
         backgroundColor: Color(0xFF1E3A8A),
@@ -562,7 +573,7 @@ class _CashScreenState extends State<CashScreen> {
                     ),
                     child: Text(
                       isSaving ? 'جاري الحفظ...' : 'حفظ البيانات',
-                      style: TextStyle(fontSize: 16),
+                      style: TextStyle(fontSize: 16, fontFamily: 'Amiri'),
                     ),
                   ),
                 ],
@@ -589,14 +600,15 @@ class _CashScreenState extends State<CashScreen> {
                     Text(
                       'تم الحفظ بنجاح ☺',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: 16,
+                        fontFamily: 'Amiri',
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     SizedBox(height: 10),
                     Text(
                       'سيتم الانتقال الآن...',
-                      style: TextStyle(fontSize: 16),
+                      style: TextStyle(fontSize: 16, fontFamily: 'Amiri'),
                     ),
                   ],
                 ),

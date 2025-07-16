@@ -11,7 +11,11 @@ class Go_Cash extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'إدارة النقدى ',
-          style: TextStyle(color: Colors.white, fontSize: 24),
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            color: Colors.yellow,
+            fontSize: 30,
+          ),
         ),
         backgroundColor: Colors.blue.shade800,
         centerTitle: true,
@@ -71,6 +75,7 @@ class Go_Cash extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
+                    fontFamily: 'Amiri',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),

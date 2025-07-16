@@ -22,7 +22,11 @@ class DashboardScreen extends StatelessWidget {
         centerTitle: true,
         title: Text(
           'الصفحة الرئيسية',
-          style: TextStyle(color: Colors.yellow, fontSize: 30),
+          style: TextStyle(
+            color: Colors.yellow,
+            fontSize: 30,
+            fontFamily: 'Amiri',
+          ),
         ),
         backgroundColor: Color(0xFF1E3A8A),
         elevation: 0,
@@ -37,7 +41,8 @@ class DashboardScreen extends StatelessWidget {
             Text(
               'لوحة التحكم',
               style: TextStyle(
-                fontSize: 25,
+                fontSize: 20,
+                fontFamily: 'Amiri',
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF1E3A8A),
               ),
@@ -63,8 +68,8 @@ class DashboardScreen extends StatelessWidget {
                           snapshot,
                           'الأقساط الجارية',
                           Icons.attach_money,
-                          Colors.blue.shade800,
-                          Colors.blue.shade500,
+                          Colors.black,
+                          Color(0xFF1E3A8A),
                         ),
                   ),
 
@@ -80,8 +85,8 @@ class DashboardScreen extends StatelessWidget {
                           snapshot,
                           'الأقساط المنتهية',
                           Icons.check_circle,
-                          Colors.green.shade700,
-                          Colors.green.shade400,
+                          Colors.black,
+                          const Color.fromARGB(255, 53, 108, 56),
                         ),
                   ),
 
@@ -97,8 +102,8 @@ class DashboardScreen extends StatelessWidget {
                           snapshot,
                           'المهلة الجارية',
                           Icons.timer,
-                          Colors.orange.shade800,
-                          Colors.orange.shade500,
+                          Colors.black,
+                          const Color.fromARGB(255, 166, 103, 9),
                         ),
                   ),
 
@@ -112,8 +117,8 @@ class DashboardScreen extends StatelessWidget {
                           snapshot,
                           'المهلة المنتهية',
                           Icons.timer_off,
-                          Colors.purple.shade700,
-                          Colors.purple.shade400,
+                          Colors.black,
+                          const Color.fromARGB(255, 115, 44, 128),
                         ),
                   ),
 
@@ -123,8 +128,8 @@ class DashboardScreen extends StatelessWidget {
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return _buildLoadingCard(
-                          Colors.red.shade800,
-                          Colors.red.shade500,
+                          Colors.black,
+                          const Color.fromARGB(255, 138, 32, 24),
                         );
                       }
 
@@ -132,8 +137,8 @@ class DashboardScreen extends StatelessWidget {
                         return _buildErrorCard(
                           'المبيعات',
                           Icons.directions_car,
-                          Colors.red.shade800,
-                          Colors.red.shade500,
+                          Colors.black,
+                          const Color.fromARGB(255, 153, 36, 28),
                         );
                       }
 
@@ -148,8 +153,8 @@ class DashboardScreen extends StatelessWidget {
                       return _buildDashboardCard(
                         'المبيعات',
                         Icons.directions_car,
-                        Colors.red.shade800,
-                        Colors.red.shade500,
+                        Colors.black,
+                        const Color.fromARGB(255, 148, 38, 30),
                         numberOfInstallments: null,
                         totalInstallments: totalSales,
                         totalPaid: null,
@@ -167,8 +172,8 @@ class DashboardScreen extends StatelessWidget {
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return _buildLoadingCard(
-                          Colors.teal.shade700,
-                          Colors.teal.shade400,
+                          Colors.black,
+                          const Color.fromARGB(255, 20, 101, 93),
                         );
                       }
 
@@ -176,8 +181,8 @@ class DashboardScreen extends StatelessWidget {
                         return _buildErrorCard(
                           'السيارات الموجودة',
                           Icons.car_rental,
-                          Colors.teal.shade700,
-                          Colors.teal.shade400,
+                          Colors.black,
+                          const Color.fromARGB(255, 21, 97, 89),
                         );
                       }
 
@@ -209,8 +214,8 @@ class DashboardScreen extends StatelessWidget {
                       return _buildavilbleCard(
                         'السيارات الموجودة',
                         Icons.car_rental,
-                        Colors.teal.shade700,
-                        Colors.teal.shade400,
+                        Colors.black,
+                        const Color.fromARGB(255, 20, 114, 105),
                         numberOfInstallments: totalQuantity,
                         totalInstallments: grandTotal,
                         totalPaid: totalExpenses,
@@ -469,14 +474,15 @@ class DashboardScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 40, color: Colors.white),
+              Icon(icon, size: 20, color: Colors.white),
               SizedBox(height: 5),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: 25,
                   fontWeight: FontWeight.bold,
+                  fontFamily: 'Amiri',
                   color: Colors.white,
                 ),
               ),
@@ -490,15 +496,17 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       'عدد العملاء: $numberOfInstallments',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
                         color: Colors.white,
+                        fontFamily: 'Amiri',
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
                       'المدفوع: ${formatNumber(totalPaid)}',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -507,7 +515,8 @@ class DashboardScreen extends StatelessWidget {
                       Text(
                         'المتبقي: ${formatNumber(totalRemaining)}',
                         style: TextStyle(
-                          fontSize: 25,
+                          fontSize: 20,
+                          fontFamily: 'Amiri',
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
@@ -515,7 +524,8 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       'الإجمالي: ${formatNumber(totalInstallments)}',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -528,7 +538,8 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       'إجمالي المبيعات',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -536,7 +547,8 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       '${formatNumber(totalInstallments)}',
                       style: TextStyle(
-                        fontSize: 30,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -586,13 +598,14 @@ class DashboardScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 40, color: Colors.white),
+              Icon(icon, size: 25, color: Colors.white),
               SizedBox(height: 5),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: 25,
+                  fontFamily: 'Amiri',
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
@@ -607,7 +620,8 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       'عدد السيارات: $numberOfInstallments',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -615,7 +629,8 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       'المصروفات: ${formatNumber(totalPaid)}',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -624,7 +639,8 @@ class DashboardScreen extends StatelessWidget {
                       Text(
                         'المتبقي: ${formatNumber(totalRemaining)}',
                         style: TextStyle(
-                          fontSize: 25,
+                          fontSize: 20,
+                          fontFamily: 'Amiri',
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
@@ -632,7 +648,8 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       'الاجمالى: ${formatNumber(totalInstallments)}',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),
@@ -645,7 +662,8 @@ class DashboardScreen extends StatelessWidget {
                     Text(
                       'إجمالي المبيعات',
                       style: TextStyle(
-                        fontSize: 25,
+                        fontSize: 20,
+                        fontFamily: 'Amiri',
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                       ),

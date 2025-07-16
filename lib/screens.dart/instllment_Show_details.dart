@@ -1,32 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
-import 'package:su_hesapey25/screens.dart/go_installment.dart'; // تأكد من استيراد الصفحة الصحيحة
+import 'package:su_hesapey25/screens.dart/go_installment.dart';
 
 class InstllmentShowDetails extends StatefulWidget {
   final String customerId;
   final Map<String, dynamic> carDetails;
+  final List<Map<String, dynamic>> cars;
   final VoidCallback moveToExpired;
 
   const InstllmentShowDetails({
     super.key,
     required this.customerId,
     required this.carDetails,
+    required this.cars,
     required this.moveToExpired,
   });
 
   @override
-  _ExpiredInstllmentShowDetailsState createState() =>
-      _ExpiredInstllmentShowDetailsState();
+  _InstllmentShowDetailsState createState() => _InstllmentShowDetailsState();
 }
 
-class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
+class _InstllmentShowDetailsState extends State<InstllmentShowDetails> {
   late TextEditingController customerNameController;
-  late TextEditingController carTypeController;
-  late TextEditingController modelController;
-  late TextEditingController specificationsController;
-  late TextEditingController ownerController;
   late TextEditingController notesController;
+  late TextEditingController idNumberController; // المتحكم الجديد لرقم الهوية
+  List<TextEditingController> carTypeControllers = [];
+  List<TextEditingController> modelControllers = [];
+  List<TextEditingController> specsControllers = [];
+  List<TextEditingController> ownerControllers = [];
+  List<TextEditingController> quantityControllers = [];
+  List<TextEditingController> priceControllers = [];
 
   bool isEditing = false;
   bool isSaving = false;
@@ -42,31 +46,57 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
     customerNameController = TextEditingController(
       text: widget.carDetails["customer_name"] ?? "غير معروف",
     );
-    carTypeController = TextEditingController(
-      text: widget.carDetails["نوع السيارة"] ?? "",
-    );
-    modelController = TextEditingController(
-      text: widget.carDetails["الموديل"] ?? "",
-    );
-    specificationsController = TextEditingController(
-      text: widget.carDetails["المواصفات"] ?? "",
-    );
-    ownerController = TextEditingController(
-      text: widget.carDetails["المالك"] ?? "",
-    );
     notesController = TextEditingController(
       text: widget.carDetails["الملاحظات"] ?? "",
     );
+    idNumberController = TextEditingController(
+      text:
+          widget.carDetails["رقم الهوية"] ??
+          widget.carDetails["search"] ??
+          "", // التعديل هنا
+    );
+
+    // تأكد من مسح المتحكمات القديمة أولاً
+    carTypeControllers.clear();
+    modelControllers.clear();
+    specsControllers.clear();
+    ownerControllers.clear();
+    quantityControllers.clear();
+    priceControllers.clear();
+
+    for (var car in widget.cars) {
+      carTypeControllers.add(
+        TextEditingController(text: car['type']?.toString() ?? ''),
+      );
+      modelControllers.add(
+        TextEditingController(text: car['model']?.toString() ?? ''),
+      );
+      specsControllers.add(
+        TextEditingController(text: car['specifications']?.toString() ?? ''),
+      );
+      ownerControllers.add(
+        TextEditingController(text: car['owner']?.toString() ?? ''),
+      );
+      quantityControllers.add(
+        TextEditingController(text: car['quantity']?.toString() ?? '0'),
+      );
+      priceControllers.add(
+        TextEditingController(text: car['price']?.toString() ?? '0.0'),
+      );
+    }
   }
 
   @override
   void dispose() {
     customerNameController.dispose();
-    carTypeController.dispose();
-    modelController.dispose();
-    specificationsController.dispose();
-    ownerController.dispose();
     notesController.dispose();
+    idNumberController.dispose(); // التخلص من المتحكم الجديد
+    for (var controller in carTypeControllers) controller.dispose();
+    for (var controller in modelControllers) controller.dispose();
+    for (var controller in specsControllers) controller.dispose();
+    for (var controller in ownerControllers) controller.dispose();
+    for (var controller in quantityControllers) controller.dispose();
+    for (var controller in priceControllers) controller.dispose();
     super.dispose();
   }
 
@@ -85,16 +115,41 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
     setState(() => isSaving = true);
 
     try {
+      // تحديث بيانات العميل والملاحظات ورقم الهوية
       await FirebaseFirestore.instance
           .collection("installments")
           .doc(widget.customerId)
           .update({
             "customer_name": customerNameController.text,
-            "car_type": carTypeController.text,
-            "model": modelController.text,
-            "specifications": specificationsController.text,
-            "owner": ownerController.text,
             "notes": notesController.text,
+            "search": idNumberController.text, // حفظ رقم الهوية في حقل search
+          });
+
+      // تحديث بيانات السيارات
+      List<Map<String, dynamic>> updatedCars = [];
+      for (int i = 0; i < widget.cars.length; i++) {
+        updatedCars.add({
+          'type': carTypeControllers[i].text,
+          'model': modelControllers[i].text,
+          'specifications': specsControllers[i].text,
+          'owner': ownerControllers[i].text,
+          'quantity': int.tryParse(quantityControllers[i].text) ?? 0,
+          'price': double.tryParse(priceControllers[i].text) ?? 0.0,
+          'total':
+              (int.tryParse(quantityControllers[i].text) ?? 0) *
+              (double.tryParse(priceControllers[i].text) ?? 0.0),
+        });
+      }
+
+      await FirebaseFirestore.instance
+          .collection("installments")
+          .doc(widget.customerId)
+          .update({
+            "cars": updatedCars,
+            "total_cars_amount": updatedCars.fold<double>(
+              0.0,
+              (sum, car) => sum + (car['total'] ?? 0.0),
+            ),
           });
 
       setState(() {
@@ -104,14 +159,10 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
       });
 
       Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => Go_installment()),
-          );
-        }
+        if (mounted) Navigator.of(context, rootNavigator: true).pop();
       });
     } catch (e) {
+      print('حدث خطأ أثناء الحفظ: $e');
       setState(() => isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("❌ حدث خطأ أثناء حفظ التعديلات: $e")),
@@ -121,14 +172,17 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
 
   @override
   Widget build(BuildContext context) {
-    final detailsToShow = Map<String, dynamic>.from(widget.carDetails)
-      ..remove("customer_name");
-    final entries = detailsToShow.entries.toList();
-    final rowCount = (entries.length / 5).ceil();
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('تفاصيل قسط'),
+        title: const Text(
+          'تفاصيل القسط',
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontSize: 25,
+            color: Colors.yellow,
+          ),
+        ),
+        centerTitle: true,
         backgroundColor: Colors.blue.shade800,
         foregroundColor: Colors.white,
         actions: [
@@ -142,26 +196,62 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
             child: Column(
               children: [
                 _buildEditableRow("اسم العميل", customerNameController),
-                _buildEditableRow("نوع السيارة", carTypeController),
-                _buildEditableRow("الموديل", modelController),
-                _buildEditableRow("المواصفات", specificationsController),
-                _buildEditableRow("المالك", ownerController),
-                _buildEditableRow("الملاحظات", notesController),
 
-                Table(
-                  border: TableBorder.all(
-                    color: const Color.fromARGB(255, 0, 0, 0),
+                // قسم السيارات
+                Card(
+                  elevation: 3,
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Column(
+                      children: [
+                        Center(
+                          child: const Text(
+                            "تفاصيل السيارات",
+                            style: TextStyle(
+                              fontFamily: 'Amiri',
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.blue,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        ..._buildCarsTable(),
+                      ],
+                    ),
                   ),
-                  columnWidths: const {
-                    0: FlexColumnWidth(1),
-                    1: FlexColumnWidth(1),
-                    2: FlexColumnWidth(1),
-                    3: FlexColumnWidth(1),
-                    4: FlexColumnWidth(1),
-                  },
-                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                  children: _buildTableRows(entries, rowCount),
                 ),
+
+                // جدول تفاصيل الكمبيالة
+                Card(
+                  elevation: 3,
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12.0),
+                    child: Column(
+                      children: [
+                        const Text(
+                          "تفاصيل الكمبيالة",
+                          style: TextStyle(
+                            fontFamily: 'Amiri',
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _buildBillDetailsTable(),
+                      ],
+                    ),
+                  ),
+                ),
+
+                _buildEditableRow("الملاحظات", notesController),
+                _buildEditableRow(
+                  "رقم الهوية",
+                  idNumberController,
+                ), // الخانة الجديدة
 
                 if (isEditing)
                   Padding(
@@ -178,7 +268,10 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
                       ),
                       child: Text(
                         isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات',
-                        style: const TextStyle(fontSize: 18),
+                        style: const TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 18,
+                        ),
                       ),
                     ),
                   ),
@@ -222,7 +315,8 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
                     const Text(
                       'تم حفظ التعديلات بنجاح!',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontFamily: 'Amiri',
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: Colors.green,
                       ),
@@ -230,14 +324,122 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'جاري التوجيه إلى صفحة ادارة الأقساط...',
-                      style: TextStyle(fontSize: 16),
+                      'جاري التوجيه إلى صفحة العميل مرة اخرى...',
+                      style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
                     ),
                   ],
                 ),
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  List<Widget> _buildCarsTable() {
+    List<Widget> widgets = [];
+
+    for (int i = 0; i < widget.cars.length; i++) {
+      widgets.add(
+        Table(
+          border: TableBorder.all(color: Colors.grey),
+          columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth(3)},
+          children: [
+            TableRow(
+              decoration: BoxDecoration(color: Colors.grey[200]),
+              children: [
+                _buildTableCell("نوع السيارة", isHeader: true),
+                isEditing
+                    ? _buildEditableTableCell(carTypeControllers[i])
+                    : _buildTableCell(
+                      widget.cars[i]['type']?.toString() ?? '-',
+                    ),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildTableCell("الموديل", isHeader: true),
+                isEditing
+                    ? _buildEditableTableCell(modelControllers[i])
+                    : _buildTableCell(
+                      widget.cars[i]['model']?.toString() ?? '-',
+                    ),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildTableCell("المواصفات", isHeader: true),
+                _buildTableCell(
+                  widget.cars[i]['specifications']?.toString() ?? '-',
+                ),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildTableCell("العدد", isHeader: true),
+                _buildTableCell(widget.cars[i]['quantity']?.toString() ?? '0'),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildTableCell("سعر السيارة", isHeader: true),
+                _buildTableCell(formatNumber(widget.cars[i]['price'] ?? 0.0)),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildTableCell("الإجمالي", isHeader: true),
+                _buildTableCell(
+                  formatNumber(
+                    (int.tryParse(
+                              widget.cars[i]['quantity']?.toString() ?? '0',
+                            ) ??
+                            0) *
+                        (double.tryParse(
+                              widget.cars[i]['price']?.toString() ?? '0',
+                            ) ??
+                            0.0),
+                  ),
+                ),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildTableCell("المالك", isHeader: true),
+                isEditing
+                    ? _buildEditableTableCell(ownerControllers[i])
+                    : _buildTableCell(
+                      widget.cars[i]['owner']?.toString() ?? '-',
+                    ),
+              ],
+            ),
+            TableRow(
+              children: [
+                _buildTableCell("", isHeader: true),
+                _buildTableCell(""),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return widgets;
+  }
+
+  Widget _buildEditableTableCell(TextEditingController controller) {
+    return TableCell(
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8.0),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8.0),
+          ),
+        ),
       ),
     );
   }
@@ -249,9 +451,15 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
         children: [
           Expanded(
             flex: 2,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            child: Center(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ),
           Expanded(
@@ -268,6 +476,74 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTableCell(String text, {bool isHeader = false}) {
+    return TableCell(
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontSize: isHeader ? 14 : 16,
+            fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
+            color: isHeader ? Colors.blue.shade800 : Colors.black,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBillDetailsTable() {
+    final billDetails = {
+      "رقم الكمبيالة": widget.carDetails["رقم الكمبيالة"] ?? "-",
+      "تاريخ الكمبيالة": widget.carDetails["تاريخ الكمبيالة"] ?? "-",
+      "تاريخ الاستحقاق": widget.carDetails["تاريخ الاستحقاق"] ?? "-",
+      "إجمالي السيارات": formatNumber(
+        widget.carDetails["إجمالي السيارات"] ?? 0.0,
+      ),
+      "مبلغ الكمبيالة": formatNumber(
+        widget.carDetails["مبلغ الكمبيالة"] ?? 0.0,
+      ),
+      "المقدم": formatNumber(widget.carDetails["المقدم"] ?? 0.0),
+      "الخصم": formatNumber(widget.carDetails["الخصم"] ?? 0.0),
+      "صافي الكمبيالة": formatNumber(
+        widget.carDetails["صافي الكمبيالة"] ?? 0.0,
+      ),
+      "القسط الشهرى": formatNumber(widget.carDetails["القسط الشهرى"] ?? 0.0),
+      "المدة بالاشهر": widget.carDetails["المدة بالاشهر"]?.toString() ?? "0",
+      "المدة بالسنوات": widget.carDetails["المدة بالسنوات"]?.toString() ?? "0",
+      "إجمالي المدفوع": formatNumber(
+        widget.carDetails["إجمالي المدفوع"] ?? 0.0,
+      ),
+      "إجمالي المتبقي": formatNumber(
+        widget.carDetails["إجمالي المتبقي"] ?? 0.0,
+      ),
+      "إجمالي المستحق": formatNumber(
+        widget.carDetails["إجمالي المستحق"] ?? 0.0,
+      ),
+      "الربح الشهرى": formatNumber(widget.carDetails["الربح الشهرى"] ?? 0.0),
+      "الربح السنوي": formatNumber(widget.carDetails["الربح السنوي"] ?? 0.0),
+      "النسبة المئوية": widget.carDetails["النسبة المئوية"]?.toString() ?? "0",
+      "اجمالى الربح": formatNumber(widget.carDetails["اجمالى الربح"] ?? 0.0),
+    };
+
+    final entries = billDetails.entries.toList();
+    final rowCount = (entries.length / 5).ceil();
+
+    return Table(
+      border: TableBorder.all(color: Colors.black54),
+      columnWidths: const {
+        0: FlexColumnWidth(1),
+        1: FlexColumnWidth(1),
+        2: FlexColumnWidth(1),
+        3: FlexColumnWidth(1),
+        4: FlexColumnWidth(1),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: _buildTableRows(entries, rowCount),
     );
   }
 
@@ -297,9 +573,13 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
         TableRow(
           children: List.generate(5, (col) {
             final idx = startIdx + col;
-            return idx < entries.length
-                ? _buildTableCell(entries[idx].value.toString())
-                : _buildTableCell('');
+            if (idx < entries.length) {
+              if (entries[idx].key == "إجمالي المستحق") {
+                return _buildDueAmountCell(entries[idx].value.toString());
+              }
+              return _buildTableCell(entries[idx].value.toString());
+            }
+            return _buildTableCell('');
           }),
         ),
       );
@@ -308,18 +588,34 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
     return rows;
   }
 
-  TableCell _buildTableCell(String text, {bool isHeader = false}) {
+  TableCell _buildDueAmountCell(String text) {
+    String cleanedText = text
+        .replaceAll(',', '')
+        .replaceAll('٫', '')
+        .replaceAll(RegExp(r'[^0-9.-]'), '');
+
+    double value = double.tryParse(cleanedText) ?? 0;
+
+    Color textColor;
+    if (value > 0) {
+      textColor = Colors.red;
+    } else if (value < 0) {
+      textColor = Colors.green;
+    } else {
+      textColor = Colors.black;
+    }
+
     return TableCell(
       child: Padding(
-        padding: const EdgeInsets.all(10.0),
+        padding: const EdgeInsets.all(8.0),
         child: Text(
           text,
           style: TextStyle(
-            fontSize: isHeader ? 20 : 22,
-            fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
-            color: isHeader ? Colors.blue.shade800 : Colors.black,
+            fontFamily: 'Amiri',
+            fontSize: 16,
+            color: textColor,
+            fontWeight: FontWeight.bold,
           ),
-          textAlign: TextAlign.center,
         ),
       ),
     );
@@ -329,7 +625,7 @@ class _ExpiredInstllmentShowDetailsState extends State<InstllmentShowDetails> {
     try {
       final number =
           value is num ? value : double.tryParse(value.toString()) ?? 0;
-      return NumberFormat.decimalPattern('ar').format(number);
+      return NumberFormat('#,###', 'ar').format(number);
     } catch (e) {
       return '0';
     }

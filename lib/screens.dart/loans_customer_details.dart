@@ -70,8 +70,13 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
         totalPaid = 0;
 
         for (var doc in querySnapshot.docs) {
-          payments.add(doc.data() as Map<String, dynamic>);
-          totalPaid += (doc['amount'] ?? 0);
+          Map<String, dynamic> paymentData = doc.data() as Map<String, dynamic>;
+          payments.add({
+            'amount': paymentData['amount'],
+            'payment_date': paymentData['payment_date'],
+            'notes': paymentData['notes'] ?? '', // التأكد من وجود الملاحظات
+          });
+          totalPaid += (paymentData['amount'] ?? 0);
         }
 
         _calculateRemaining();
@@ -95,6 +100,13 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
 
   Future<void> _saveLoanData() async {
     try {
+      // إظهار مؤشر تحميل
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => Center(child: CircularProgressIndicator()),
+      );
+
       await _firestore.collection('loans').doc(widget.loanId).update({
         'amount': double.tryParse(_amountController.text) ?? 0,
         'loan_date': _loanDateController.text,
@@ -103,10 +115,26 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
         'last_update': DateFormat('yyyy-MM-dd').format(DateTime.now()),
       });
 
-      _toggleEditing();
+      // إغلاق مؤشر التحميل
+      Navigator.of(context).pop();
+
+      // تحديث البيانات المحلية مباشرة
+      setState(() {
+        loanData = {
+          ...loanData,
+          'amount': double.tryParse(_amountController.text) ?? 0,
+          'loan_date': _loanDateController.text,
+          'payment_start_date': _paymentDateController.text,
+          'notes': _notesController.text,
+        };
+        _calculateRemaining();
+      });
+
       _showSuccessDialog('تم حفظ بيانات القرض بنجاح');
-      _loadLoanData();
+      _toggleEditing(); // إغلاق وضع التعديل بعد التأكد من الحفظ
     } catch (e) {
+      // إغلاق مؤشر التحميل في حالة الخطأ
+      Navigator.of(context).pop();
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('حدث خطأ أثناء الحفظ: $e')));
@@ -160,7 +188,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     );
   }
 
-  Future<void> _selectDate(
+  Future<DateTime?> _selectDate(
     BuildContext context,
     TextEditingController controller,
   ) async {
@@ -184,9 +212,12 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
         );
       },
     );
+
     if (picked != null) {
       controller.text = DateFormat('yyyy-MM-dd').format(picked);
+      return picked;
     }
+    return null;
   }
 
   int _convertArabicMonthToNumber(String month) {
@@ -313,7 +344,11 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     }
   }
 
-  Widget _buildDateField(String label, TextEditingController controller) {
+  Widget _buildDateField(
+    String label,
+    TextEditingController controller, {
+    Function(String)? onChanged,
+  }) {
     return TextFormField(
       controller: controller,
       decoration: InputDecoration(
@@ -324,11 +359,21 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
           children: [
             IconButton(
               icon: Icon(Icons.calendar_today, color: Colors.blue.shade800),
-              onPressed: () => _selectDate(context, controller),
+              onPressed: () async {
+                final date = await _selectDate(context, controller);
+                if (date != null && onChanged != null) {
+                  onChanged(controller.text);
+                }
+              },
             ),
             IconButton(
               icon: Icon(Icons.edit, color: Colors.blue.shade800),
-              onPressed: () => _showManualDateInputDialog(context, controller),
+              onPressed: () async {
+                await _showManualDateInputDialog(context, controller);
+                if (onChanged != null) {
+                  onChanged(controller.text);
+                }
+              },
             ),
           ],
         ),
@@ -341,8 +386,11 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
   void _addNewPayment() {
     TextEditingController amountController = TextEditingController();
     TextEditingController dateController = TextEditingController(
-      text: DateFormat('yyyy-MM-dd').format(DateTime.now()),
+      text: DateFormat(
+        'yyyy-MM-dd',
+      ).format(DateTime.now()), // تاريخ اليوم افتراضيًا
     );
+    TextEditingController notesController = TextEditingController();
 
     showDialog(
       context: context,
@@ -356,14 +404,24 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                 TextField(
                   controller: amountController,
                   decoration: InputDecoration(
-                    labelText: 'المبلغ',
+                    labelText: 'المبلغ ',
                     border: OutlineInputBorder(),
+                    hintText: 'إذا تركت فارغًا، سيتم تسجيل السداد بدون مبلغ',
                   ),
                   keyboardType: TextInputType.numberWithOptions(decimal: true),
                   textAlign: TextAlign.right,
                 ),
                 SizedBox(height: 10),
-                _buildDateField('تاريخ السداد', dateController),
+                _buildDateField('تاريخ السداد ', dateController),
+                SizedBox(height: 10),
+                TextField(
+                  controller: notesController,
+                  decoration: InputDecoration(
+                    labelText: 'ملاحظات إضافية (اختياري)',
+                    border: OutlineInputBorder(),
+                  ),
+                  textAlign: TextAlign.right,
+                ),
               ],
             ),
           ),
@@ -381,15 +439,18 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                     padding: EdgeInsets.symmetric(horizontal: 30, vertical: 12),
                   ),
                   onPressed: () async {
-                    if (amountController.text.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('يجب إدخال مبلغ السداد')),
-                      );
-                      return;
-                    }
-
                     try {
-                      final amount = double.parse(amountController.text);
+                      // تحويل المبلغ إلى رقم (0 إذا كان فارغًا)
+                      final amount =
+                          amountController.text.isEmpty
+                              ? 0
+                              : double.parse(amountController.text);
+
+                      // استخدام التاريخ الحالي إذا لم يتم تحديد تاريخ
+                      final paymentDate =
+                          dateController.text.isEmpty
+                              ? DateFormat('yyyy-MM-dd').format(DateTime.now())
+                              : dateController.text;
 
                       await _firestore
                           .collection('loans')
@@ -397,7 +458,8 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                           .collection('payments')
                           .add({
                             'amount': amount,
-                            'payment_date': dateController.text,
+                            'payment_date': paymentDate,
+                            'notes': notesController.text,
                             'timestamp': FieldValue.serverTimestamp(),
                           });
 
@@ -427,6 +489,9 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
     TextEditingController dateController = TextEditingController(
       text: payment['payment_date'] ?? '',
     );
+    TextEditingController notesController = TextEditingController(
+      text: payment['notes'] ?? '', // تحميل الملاحظات الحالية للتعديل
+    );
 
     await showDialog(
       context: context,
@@ -448,6 +513,15 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                 ),
                 SizedBox(height: 10),
                 _buildDateField('تاريخ السداد', dateController),
+                SizedBox(height: 10),
+                TextField(
+                  controller: notesController,
+                  decoration: InputDecoration(
+                    labelText: 'ملاحظات إضافية',
+                    border: OutlineInputBorder(),
+                  ),
+                  textAlign: TextAlign.right,
+                ),
               ],
             ),
           ),
@@ -475,7 +549,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                     try {
                       final amount = double.parse(amountController.text);
 
-                      // الحصول على معرف المستند
+                      // البحث عن السداد لتحديثه
                       QuerySnapshot querySnapshot =
                           await _firestore
                               .collection('loans')
@@ -499,6 +573,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                             .update({
                               'amount': amount,
                               'payment_date': dateController.text,
+                              'notes': notesController.text, // تحديث الملاحظات
                             });
 
                         Navigator.pop(context);
@@ -585,11 +660,12 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       appBar: AppBar(
         centerTitle: true,
         title: Text(
-          'ادارة القروض الحسنة',
+          'إدارة القروض الحسنة',
           style: TextStyle(
             color: Colors.yellow,
             fontWeight: FontWeight.bold,
             fontSize: 30,
+            fontFamily: 'Amiri',
           ),
         ),
         backgroundColor: Colors.blue.shade800,
@@ -597,36 +673,38 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
         leading: BackButton(color: Colors.white),
       ),
       body: Padding(
-        padding: EdgeInsets.all(12.0),
+        padding: EdgeInsets.all(4.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
               child: Text(
-                'تفاصيل قرض الاستاذ ${widget.customerName}',
+                ' تفاصيل قرض الأستاذ: ${widget.customerName}',
                 style: TextStyle(
-                  fontSize: 22,
+                  fontFamily: 'Amiri',
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: Colors.blue.shade800,
                 ),
               ),
             ),
-            SizedBox(height: 20),
+            SizedBox(height: 5),
 
             // بداية قسم معلومات القرض المعدل
             Card(
               elevation: 3,
               child: Padding(
-                padding: EdgeInsets.all(16),
+                padding: EdgeInsets.all(4),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'معلومات القرض',
+                          'بيانات القرض',
                           style: TextStyle(
-                            fontSize: 20,
+                            fontFamily: 'Amiri',
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -642,7 +720,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                             ),
                       ],
                     ),
-                    SizedBox(height: 10),
+                    SizedBox(height: 5),
                     Container(
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.grey),
@@ -663,12 +741,13 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                             children: [
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child: Text(
                                       'المبلغ',
                                       style: TextStyle(
-                                        fontSize: 20,
+                                        fontFamily: 'Amiri',
+                                        fontSize: 14,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -677,12 +756,13 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                               ),
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child: Text(
                                       'تاريخ القرض',
                                       style: TextStyle(
-                                        fontSize: 20,
+                                        fontFamily: 'Amiri',
+                                        fontSize: 14,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -691,12 +771,13 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                               ),
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child: Text(
                                       'تاريخ السداد',
                                       style: TextStyle(
-                                        fontSize: 20,
+                                        fontFamily: 'Amiri',
+                                        fontSize: 14,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -705,12 +786,13 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                               ),
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child: Text(
                                       'ملاحظات',
                                       style: TextStyle(
-                                        fontSize: 20,
+                                        fontFamily: 'Amiri',
+                                        fontSize: 14,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -723,7 +805,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                             children: [
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child:
                                         _isEditing
@@ -737,13 +819,22 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                                               decoration: InputDecoration(
                                                 border: OutlineInputBorder(),
                                               ),
+                                              onChanged: (value) {
+                                                // تحديث القيمة مباشرة عند التعديل
+                                                setState(() {
+                                                  loanData['amount'] =
+                                                      double.tryParse(value) ??
+                                                      0;
+                                                  _calculateRemaining();
+                                                });
+                                              },
                                             )
                                             : Text(
                                               formatNumber(
                                                 loanData['amount'] ?? 0,
                                               ),
                                               style: TextStyle(
-                                                fontSize: 20,
+                                                fontSize: 14,
                                                 fontWeight: FontWeight.bold,
                                               ),
                                             ),
@@ -753,19 +844,25 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
 
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child:
                                         _isEditing
                                             ? _buildDateField(
                                               '',
                                               _loanDateController,
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  loanData['loan_date'] = value;
+                                                });
+                                              },
                                             )
                                             : Text(
                                               loanData['loan_date'] ??
                                                   'غير محدد',
                                               style: TextStyle(
-                                                fontSize: 20,
+                                                fontFamily: 'Amiri',
+                                                fontSize: 14,
                                                 fontWeight: FontWeight.bold,
                                               ),
                                             ),
@@ -774,7 +871,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                               ),
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child:
                                         _isEditing
@@ -786,7 +883,8 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                                               loanData['payment_start_date'] ??
                                                   'غير محدد',
                                               style: TextStyle(
-                                                fontSize: 20,
+                                                fontFamily: 'Amiri',
+                                                fontSize: 14,
                                                 fontWeight: FontWeight.bold,
                                               ),
                                             ),
@@ -795,7 +893,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                               ),
                               TableCell(
                                 child: Padding(
-                                  padding: EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(4),
                                   child: Center(
                                     child:
                                         _isEditing
@@ -809,7 +907,8 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                                             : Text(
                                               loanData['notes'] ?? 'لا يوجد',
                                               style: TextStyle(
-                                                fontSize: 16,
+                                                fontFamily: 'Amiri',
+                                                fontSize: 14,
                                                 fontWeight: FontWeight.bold,
                                               ),
                                             ),
@@ -825,83 +924,47 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                 ),
               ),
             ),
-            SizedBox(height: 20),
+            SizedBox(height: 5),
 
             Center(
               child: Text(
-                'المدفوعات المضافة',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                'السداد',
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
-            SizedBox(height: 10),
+            SizedBox(height: 5),
 
             Expanded(
               child: Card(
-                elevation: 4,
+                elevation: 1,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(10.0),
+                  padding: const EdgeInsets.all(4),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.vertical,
                     child: Container(
-                      width: MediaQuery.of(context).size.width * 0.95,
+                      width: MediaQuery.of(context).size.width * 1,
                       child: DataTable(
                         border: TableBorder.all(color: Colors.grey, width: 1.5),
                         headingRowColor: MaterialStateColor.resolveWith(
                           (states) => Colors.blue.shade100,
                         ),
 
-                        // columns: [
-                        //   DataColumn(
-                        //     label: Expanded(
-                        //       child: Center(
-                        //         child: Text(
-                        //           'التاريخ',
-                        //           style: TextStyle(
-                        //             fontSize: 20,
-                        //             fontWeight: FontWeight.bold,
-                        //           ),
-                        //         ),
-                        //       ),
-                        //     ),
-                        //   ),
-                        //   DataColumn(
-                        //     label: Expanded(
-                        //       child: Center(
-                        //         child: Text(
-                        //           'المبلغ',
-                        //           style: TextStyle(
-                        //             fontSize: 20,
-                        //             fontWeight: FontWeight.bold,
-                        //           ),
-                        //         ),
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ],
                         columns: [
-                          DataColumn(
-                            label: Expanded(
-                              child: Center(
-                                child: Text(
-                                  'التاريخ',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                           DataColumn(
                             label: Expanded(
                               child: Center(
                                 child: Text(
                                   'المبلغ',
                                   style: TextStyle(
-                                    fontSize: 20,
+                                    fontFamily: 'Amiri',
+                                    fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -912,9 +975,10 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                             label: Expanded(
                               child: Center(
                                 child: Text(
-                                  'تعديل',
+                                  'التاريخ',
                                   style: TextStyle(
-                                    fontSize: 20,
+                                    fontFamily: 'Amiri',
+                                    fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -925,9 +989,24 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                             label: Expanded(
                               child: Center(
                                 child: Text(
-                                  'حذف',
+                                  'ملاحظات إضافية',
                                   style: TextStyle(
-                                    fontSize: 20,
+                                    fontFamily: 'Amiri',
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          DataColumn(
+                            label: Expanded(
+                              child: Center(
+                                child: Text(
+                                  'إجراءات',
+                                  style: TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -935,35 +1014,6 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                             ),
                           ),
                         ],
-                        // rows:
-                        //     payments.map((payment) {
-                        //       return DataRow(
-                        //         cells: [
-                        //           DataCell(
-                        //             Center(
-                        //               child: Text(
-                        //                 style: TextStyle(
-                        //                   fontSize: 18,
-                        //                   fontWeight: FontWeight.bold,
-                        //                 ),
-                        //                 payment['payment_date'] ?? '',
-                        //               ),
-                        //             ),
-                        //           ),
-                        //           DataCell(
-                        //             Center(
-                        //               child: Text(
-                        //                 style: TextStyle(
-                        //                   fontSize: 18,
-                        //                   fontWeight: FontWeight.bold,
-                        //                 ),
-                        //                 formatNumber(payment['amount'] ?? 0),
-                        //               ),
-                        //             ),
-                        //           ),
-                        //         ],
-                        //       );
-                        //     }).toList(),
                         rows:
                             payments.map((payment) {
                               return DataRow(
@@ -971,9 +1021,10 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                                   DataCell(
                                     Center(
                                       child: Text(
-                                        payment['payment_date'] ?? '',
+                                        formatNumber(payment['amount'] ?? 0),
                                         style: TextStyle(
-                                          fontSize: 18,
+                                          fontFamily: 'Amiri',
+                                          fontSize: 14,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -982,9 +1033,10 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                                   DataCell(
                                     Center(
                                       child: Text(
-                                        formatNumber(payment['amount'] ?? 0),
+                                        payment['payment_date'] ?? '',
                                         style: TextStyle(
-                                          fontSize: 18,
+                                          fontFamily: 'Amiri',
+                                          fontSize: 14,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -992,25 +1044,41 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                                   ),
                                   DataCell(
                                     Center(
-                                      child: IconButton(
-                                        icon: Icon(
-                                          Icons.edit,
-                                          color: Colors.blue,
+                                      child: Text(
+                                        payment['notes'] ?? 'لا يوجد',
+                                        style: TextStyle(
+                                          fontFamily: 'Amiri',
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
                                         ),
-                                        onPressed: () => _editPayment(payment),
                                       ),
                                     ),
                                   ),
                                   DataCell(
                                     Center(
-                                      child: IconButton(
-                                        icon: Icon(
-                                          Icons.delete,
-                                          color: Colors.red,
-                                        ),
-                                        onPressed:
-                                            () =>
-                                                _confirmDeletePayment(payment),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          IconButton(
+                                            icon: Icon(
+                                              Icons.edit,
+                                              color: Colors.blue,
+                                            ),
+                                            onPressed:
+                                                () => _editPayment(payment),
+                                          ),
+                                          IconButton(
+                                            icon: Icon(
+                                              Icons.delete,
+                                              color: Colors.red,
+                                            ),
+                                            onPressed:
+                                                () => _confirmDeletePayment(
+                                                  payment,
+                                                ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -1023,7 +1091,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                 ),
               ),
             ),
-            SizedBox(height: 20),
+            SizedBox(height: 5),
 
             Row(
               children: [
@@ -1043,22 +1111,24 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
           ],
         ),
       ),
-      floatingActionButton: Row(
+      floatingActionButton: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           FloatingActionButton(
+            mini: true,
+            heroTag: 'add_button',
+            onPressed: _addNewPayment,
+            backgroundColor: Colors.blueGrey[800],
+            child: Icon(Icons.add, color: Colors.white),
+          ),
+          SizedBox(height: 10),
+          FloatingActionButton(
+            mini: true,
             heroTag: 'save_button',
             backgroundColor: Colors.green,
             onPressed: _saveLoanData,
             tooltip: 'حفظ البيانات',
             child: Icon(Icons.save, color: Colors.white),
-          ),
-          SizedBox(width: 10),
-          FloatingActionButton(
-            heroTag: 'add_button',
-            onPressed: _addNewPayment,
-            backgroundColor: Colors.blueGrey[800],
-            child: Icon(Icons.add, color: Colors.white),
           ),
         ],
       ),
@@ -1070,7 +1140,10 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       padding: EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Text('$label: ', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(
+            '$label: ',
+            style: TextStyle(fontFamily: 'Amiri', fontWeight: FontWeight.bold),
+          ),
           Expanded(child: Text(value)),
         ],
       ),
@@ -1082,19 +1155,24 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       elevation: 3,
       color: const Color.fromARGB(255, 205, 216, 221),
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
               title,
-              style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontFamily: 'Amiri',
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             SizedBox(height: 5),
             Text(
               formatNumber(amount),
               style: TextStyle(
-                fontSize: 25,
+                fontSize: 14,
+                fontFamily: 'Amiri',
                 fontWeight: FontWeight.bold,
                 color: color,
               ),

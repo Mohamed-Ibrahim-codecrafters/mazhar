@@ -13,7 +13,11 @@ class Go_Sold extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'إدارة المبيعات',
-          style: TextStyle(color: Colors.yellow, fontSize: 30),
+          style: TextStyle(
+            color: Colors.yellow,
+            fontSize: 30,
+            fontFamily: 'Amiri',
+          ),
         ),
         backgroundColor: Colors.blue.shade800,
         centerTitle: true,
@@ -26,7 +30,7 @@ class Go_Sold extends StatelessWidget {
             _buildCard(
               context,
               title: 'السيارات المباعة ',
-              icon: Icons.person_add,
+              icon: Icons.car_rental,
               onTap: () {
                 Navigator.push(
                   context,
@@ -38,7 +42,7 @@ class Go_Sold extends StatelessWidget {
             _buildCard(
               context,
               title: 'العقارات المباعة',
-              icon: Icons.list_alt,
+              icon: Icons.home,
               onTap: () {
                 Navigator.push(
                   context,
@@ -50,7 +54,7 @@ class Go_Sold extends StatelessWidget {
             _buildCard(
               context,
               title: 'الجوالات المباعة',
-              icon: Icons.list_alt,
+              icon: Icons.phone_android,
               onTap: () {
                 Navigator.push(
                   context,
@@ -62,7 +66,7 @@ class Go_Sold extends StatelessWidget {
             _buildCard(
               context,
               title: 'البطاقات المباعة',
-              icon: Icons.list_alt,
+              icon: Icons.list,
               onTap: () {
                 Navigator.push(
                   context,
@@ -91,12 +95,13 @@ class Go_Sold extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
           child: Row(
             children: [
-              Icon(icon, size: 50, color: Colors.blue.shade800),
+              Icon(icon, size: 40, color: Colors.blue.shade800),
               const SizedBox(width: 15),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
+                    fontFamily: 'Amiri',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),

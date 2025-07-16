@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "724264872819",
-    "project_id": "su-hesapey25",
-    "storage_bucket": "su-hesapey25.firebasestorage.app"
+    "project_number": "500049529780",
+    "project_id": "al-mazhar25",
+    "storage_bucket": "al-mazhar25.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:724264872819:android:7eeebba38d3e1a0eec3306",
+        "mobilesdk_app_id": "1:500049529780:android:c3d9e96572b1ef421fc0e1",
         "android_client_info": {
           "package_name": "com.example.su_hesapey25"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDzSE0-SXJsM5CwPT78VhxICPTfdpv-kKU"
+          "current_key": "AIzaSyAGK7462sABAjyTvChkZ6F7Qq_ZixvSch0"
         }
       ],
       "services": {

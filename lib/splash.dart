@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:su_hesapey25/dashboard_screen.dart';
+
 import 'package:su_hesapey25/login.dart';
 
 class Splash extends StatefulWidget {
@@ -60,7 +60,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF1E3A8A), Color(0xFF4F73B6)],
+            colors: [Colors.black, Color.fromARGB(255, 17, 35, 83)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -95,7 +95,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
               child: Column(
                 children: [
                   Text(
-                    'معرض القرنى',
+                    'المزهر',
                     style: TextStyle(
                       fontSize: 45,
                       fontWeight: FontWeight.bold,
@@ -132,16 +132,16 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
               opacity: _fadeAnimation,
               child: Column(
                 children: [
-                  SizedBox(height: 8),
-                  Text(
-                    ' تنفيذ ',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.yellow,
-                      fontFamily: 'Amiri',
-                    ),
-                  ),
+                  // SizedBox(height: 8),
+                  // Text(
+                  //   ' تنفيذ ',
+                  //   style: TextStyle(
+                  //     fontSize: 28,
+                  //     fontWeight: FontWeight.bold,
+                  //     color: Colors.yellow,
+                  //     fontFamily: 'Amiri',
+                  //   ),
+                  // ),
                   SizedBox(height: 8),
                   Text(
                     'CodeCrafters',

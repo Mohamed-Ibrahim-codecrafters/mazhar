@@ -1,411 +1,3 @@
-// import 'package:flutter/material.dart';
-// import 'package:cloud_firestore/cloud_firestore.dart';
-// import 'package:intl/intl.dart';
-
-// class GraceImport extends StatefulWidget {
-//   const GraceImport({super.key});
-
-//   @override
-//   _GraceImportState createState() => _GraceImportState();
-// }
-
-// class _GraceImportState extends State<GraceImport> {
-//   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-//   Map<int, Map<int, double>> yearlyMonthlyPayments = {};
-//   Map<int, double> yearlyTotals = {};
-//   bool isLoading = true;
-//   double totalOverall = 0.0;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _fetchPaymentData();
-//   }
-
-//   Future<void> _fetchPaymentData() async {
-//     try {
-//       final Map<int, Map<int, double>> tempYearlyMonthlyPayments = {};
-//       final Map<int, double> tempYearlyTotals = {};
-//       double tempOverallTotal = 0.0;
-
-//       final collections = ['grace_periods', 'ex_grace'];
-
-//       for (final collection in collections) {
-//         final customersSnapshot = await _firestore.collection(collection).get();
-
-//         for (final customerDoc in customersSnapshot.docs) {
-//           final paymentsSnapshot =
-//               await _firestore
-//                   .collection(collection)
-//                   .doc(customerDoc.id)
-//                   .collection('payments')
-//                   .where('paid_amount', isGreaterThan: 0)
-//                   .get();
-
-//           for (final paymentDoc in paymentsSnapshot.docs) {
-//             final paymentData = paymentDoc.data();
-//             final dateString = paymentData['month_name'] as String? ?? '';
-//             final paymentAmount =
-//                 (paymentData['paid_amount'] as num?)?.toDouble() ?? 0.0;
-
-//             // تحويل التاريخ من dd/MM/yyyy إلى شهر وسنة
-//             try {
-//               final parts = dateString.split('/');
-//               if (parts.length == 3) {
-//                 final day = int.tryParse(parts[0]) ?? 0;
-//                 final month = int.tryParse(parts[1]) ?? 0;
-//                 final year = int.tryParse(parts[2]) ?? 0;
-
-//                 if (month > 0 && month <= 12 && year > 0) {
-//                   if (!tempYearlyMonthlyPayments.containsKey(year)) {
-//                     tempYearlyMonthlyPayments[year] = {};
-//                     for (int m = 1; m <= 12; m++) {
-//                       tempYearlyMonthlyPayments[year]![m] = 0.0;
-//                     }
-//                     tempYearlyTotals[year] = 0.0;
-//                   }
-
-//                   tempYearlyMonthlyPayments[year]![month] =
-//                       (tempYearlyMonthlyPayments[year]![month] ?? 0.0) +
-//                       paymentAmount;
-//                   tempYearlyTotals[year] =
-//                       (tempYearlyTotals[year] ?? 0.0) + paymentAmount;
-//                   tempOverallTotal += paymentAmount;
-//                 }
-//               }
-//             } catch (e) {
-//               print('Error parsing date: $dateString');
-//             }
-//           }
-//         }
-//       }
-
-//       // ترتيب السنوات
-//       final sortedYears = tempYearlyMonthlyPayments.keys.toList()..sort();
-
-//       final Map<int, Map<int, double>> sortedYearlyMonthlyPayments = {};
-//       final Map<int, double> sortedYearlyTotals = {};
-
-//       for (final year in sortedYears) {
-//         sortedYearlyMonthlyPayments[year] = tempYearlyMonthlyPayments[year]!;
-//         sortedYearlyTotals[year] = tempYearlyTotals[year]!;
-//       }
-
-//       setState(() {
-//         yearlyMonthlyPayments = sortedYearlyMonthlyPayments;
-//         yearlyTotals = sortedYearlyTotals;
-//         totalOverall = tempOverallTotal;
-//         isLoading = false;
-//       });
-//     } catch (e) {
-//       setState(() => isLoading = false);
-//       ScaffoldMessenger.of(
-//         context,
-//       ).showSnackBar(SnackBar(content: Text('حدث خطأ أثناء جلب البيانات: $e')));
-//     }
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: AppBar(
-//         title: const Text(
-//           'الوارد من المهلة',
-//           style: TextStyle(
-//             fontSize: 24,
-//             fontWeight: FontWeight.bold,
-//             color: Colors.white,
-//           ),
-//         ),
-//         backgroundColor: Colors.blue.shade800,
-//         centerTitle: true,
-//       ),
-//       body: Container(
-//         padding: const EdgeInsets.all(16),
-//         child:
-//             isLoading
-//                 ? const Center(child: CircularProgressIndicator())
-//                 : Column(
-//                   children: [
-//                     // بطاقة الإجمالي الكلي
-//                     Container(
-//                       decoration: BoxDecoration(
-//                         border: Border.all(
-//                           color: Colors.blue.shade800,
-//                           width: 2,
-//                         ),
-//                         borderRadius: BorderRadius.circular(8),
-//                       ),
-//                       padding: const EdgeInsets.all(16),
-//                       margin: const EdgeInsets.only(bottom: 16),
-//                       child: Row(
-//                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                         children: [
-//                           const Text(
-//                             'الإجمالي الكلي',
-//                             style: TextStyle(
-//                               fontSize: 25,
-//                               fontWeight: FontWeight.bold,
-//                               color: Colors.blue,
-//                             ),
-//                           ),
-//                           Text(
-//                             NumberFormat('#,###').format(totalOverall),
-//                             style: const TextStyle(
-//                               fontSize: 30,
-//                               fontWeight: FontWeight.bold,
-//                               color: Colors.blue,
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-
-//                     // منطقة المحتوى الرئيسية
-//                     Expanded(
-//                       child: Row(
-//                         crossAxisAlignment: CrossAxisAlignment.start,
-//                         children: [
-//                           // جدول إجمالي السنوات (الجانب الأيسر)
-//                           Expanded(
-//                             flex: 3,
-//                             child: Container(
-//                               decoration: BoxDecoration(
-//                                 border: Border.all(
-//                                   color: Colors.grey.shade400,
-//                                   width: 1,
-//                                 ),
-//                                 borderRadius: BorderRadius.circular(8),
-//                               ),
-//                               child: SingleChildScrollView(
-//                                 child: DataTable(
-//                                   columnSpacing: 20,
-//                                   horizontalMargin: 10,
-//                                   headingRowHeight: 60,
-//                                   dataRowHeight: 50,
-//                                   headingTextStyle: const TextStyle(
-//                                     fontSize: 25,
-//                                     fontWeight: FontWeight.bold,
-//                                     color: Colors.red,
-//                                   ),
-//                                   dataTextStyle: const TextStyle(
-//                                     fontSize: 25,
-//                                     fontWeight: FontWeight.bold,
-//                                     color: Colors.black,
-//                                   ),
-//                                   columns: const [
-//                                     DataColumn(label: Text('العام')),
-//                                     DataColumn(
-//                                       label: Text('الإجمالي'),
-//                                       numeric: true,
-//                                     ),
-//                                   ],
-//                                   rows:
-//                                       yearlyTotals.entries.map((entry) {
-//                                         return DataRow(
-//                                           cells: [
-//                                             DataCell(
-//                                               Text(entry.key.toString()),
-//                                             ),
-//                                             DataCell(
-//                                               Text(
-//                                                 NumberFormat(
-//                                                   '#,###',
-//                                                 ).format(entry.value),
-//                                               ),
-//                                             ),
-//                                           ],
-//                                         );
-//                                       }).toList(),
-//                                 ),
-//                               ),
-//                             ),
-//                           ),
-
-//                           const SizedBox(width: 16),
-
-//                           // منطقة الجداول القابلة للتمرير (الجانب الأيمن)
-//                           Expanded(
-//                             flex: 7,
-//                             child: Container(
-//                               decoration: BoxDecoration(
-//                                 border: Border.all(
-//                                   color: Colors.grey.shade400,
-//                                   width: 1,
-//                                 ),
-//                                 borderRadius: BorderRadius.circular(8),
-//                               ),
-//                               child: SingleChildScrollView(
-//                                 child: Column(
-//                                   children: [
-//                                     // جداول السنوات
-//                                     ...yearlyMonthlyPayments.entries.map((
-//                                       yearEntry,
-//                                     ) {
-//                                       return Padding(
-//                                         padding: const EdgeInsets.only(
-//                                           bottom: 16.0,
-//                                         ),
-//                                         child: Container(
-//                                           decoration: BoxDecoration(
-//                                             border: Border.all(
-//                                               color: Colors.grey.shade300,
-//                                               width: 1,
-//                                             ),
-//                                             borderRadius: BorderRadius.circular(
-//                                               8,
-//                                             ),
-//                                           ),
-//                                           child: Column(
-//                                             children: [
-//                                               // عنوان السنة
-//                                               Container(
-//                                                 padding: const EdgeInsets.all(
-//                                                   8,
-//                                                 ),
-//                                                 decoration: BoxDecoration(
-//                                                   color: Colors.blue.shade50,
-//                                                   borderRadius:
-//                                                       const BorderRadius.only(
-//                                                         topLeft:
-//                                                             Radius.circular(8),
-//                                                         topRight:
-//                                                             Radius.circular(8),
-//                                                       ),
-//                                                 ),
-//                                                 child: Row(
-//                                                   mainAxisAlignment:
-//                                                       MainAxisAlignment
-//                                                           .spaceBetween,
-//                                                   children: [
-//                                                     Text(
-//                                                       'سنة ${yearEntry.key}',
-//                                                       style: const TextStyle(
-//                                                         fontSize: 20,
-//                                                         fontWeight:
-//                                                             FontWeight.bold,
-//                                                       ),
-//                                                     ),
-//                                                     Text(
-//                                                       'الإجمالي: ${NumberFormat('#,###').format(yearlyTotals[yearEntry.key] ?? 0)}',
-//                                                       style: const TextStyle(
-//                                                         fontSize: 18,
-//                                                         fontWeight:
-//                                                             FontWeight.bold,
-//                                                       ),
-//                                                     ),
-//                                                   ],
-//                                                 ),
-//                                               ),
-
-//                                               // جدول البيانات الشهرية
-//                                               SingleChildScrollView(
-//                                                 scrollDirection:
-//                                                     Axis.horizontal,
-//                                                 child: DataTable(
-//                                                   columnSpacing: 40,
-//                                                   horizontalMargin: 10,
-//                                                   headingRowHeight: 60,
-//                                                   dataRowHeight: 50,
-//                                                   headingTextStyle:
-//                                                       const TextStyle(
-//                                                         fontSize: 25,
-//                                                         fontWeight:
-//                                                             FontWeight.bold,
-//                                                         color: Colors.red,
-//                                                       ),
-//                                                   dataTextStyle:
-//                                                       const TextStyle(
-//                                                         fontSize: 25,
-//                                                         fontWeight:
-//                                                             FontWeight.bold,
-//                                                         color: Colors.black,
-//                                                       ),
-//                                                   columns: const [
-//                                                     DataColumn(
-//                                                       label: Text('الشهر'),
-//                                                     ),
-//                                                     DataColumn(
-//                                                       label: Text('المبلغ'),
-//                                                       numeric: true,
-//                                                     ),
-//                                                   ],
-//                                                   rows: [
-//                                                     for (
-//                                                       int month = 1;
-//                                                       month <= 12;
-//                                                       month++
-//                                                     )
-//                                                       DataRow(
-//                                                         cells: [
-//                                                           DataCell(
-//                                                             Text(
-//                                                               month.toString(),
-//                                                               style: const TextStyle(
-//                                                                 fontSize: 25,
-//                                                                 fontWeight:
-//                                                                     FontWeight
-//                                                                         .bold,
-//                                                               ),
-//                                                             ),
-//                                                           ),
-//                                                           DataCell(
-//                                                             Text(
-//                                                               NumberFormat(
-//                                                                 '#,###',
-//                                                               ).format(
-//                                                                 yearEntry
-//                                                                         .value[month] ??
-//                                                                     0,
-//                                                               ),
-//                                                               style: TextStyle(
-//                                                                 fontSize: 25,
-//                                                                 fontWeight:
-//                                                                     FontWeight
-//                                                                         .bold,
-//                                                                 color:
-//                                                                     yearEntry.value[month] !=
-//                                                                                 null &&
-//                                                                             yearEntry.value[month]! >
-//                                                                                 0
-//                                                                         ? Colors
-//                                                                             .green
-//                                                                             .shade900
-//                                                                         : Colors
-//                                                                             .black,
-//                                                               ),
-//                                                             ),
-//                                                           ),
-//                                                         ],
-//                                                       ),
-//                                                   ],
-//                                                 ),
-//                                               ),
-//                                             ],
-//                                           ),
-//                                         ),
-//                                       );
-//                                     }).toList(),
-//                                   ],
-//                                 ),
-//                               ),
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-//                   ],
-//                 ),
-//       ),
-//       floatingActionButton: FloatingActionButton(
-//         onPressed: _fetchPaymentData,
-//         child: const Icon(Icons.refresh, size: 30),
-//         backgroundColor: Colors.blue.shade800,
-//       ),
-//     );
-//   }
-// }
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
@@ -749,9 +341,10 @@ class _GraceImportState extends State<GraceImport> {
         title: const Text(
           'الوارد من المهلة',
           style: TextStyle(
-            fontSize: 24,
+            fontSize: 30,
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: Colors.yellow,
+            fontFamily: 'Amiri',
           ),
         ),
         backgroundColor: Colors.blue.shade800,
@@ -781,7 +374,8 @@ class _GraceImportState extends State<GraceImport> {
                           const Text(
                             'الإجمالي الكلي',
                             style: TextStyle(
-                              fontSize: 25,
+                              fontSize: 20,
+                              fontFamily: 'Amiri',
                               fontWeight: FontWeight.bold,
                               color: Colors.blue,
                             ),
@@ -789,7 +383,8 @@ class _GraceImportState extends State<GraceImport> {
                           Text(
                             NumberFormat('#,###').format(totalOverall),
                             style: const TextStyle(
-                              fontSize: 30,
+                              fontSize: 18,
+                              fontFamily: 'Amiri',
                               fontWeight: FontWeight.bold,
                               color: Colors.blue,
                             ),
@@ -821,19 +416,35 @@ class _GraceImportState extends State<GraceImport> {
                                   headingRowHeight: 60,
                                   dataRowHeight: 50,
                                   headingTextStyle: const TextStyle(
-                                    fontSize: 25,
+                                    fontSize: 16,
+                                    fontFamily: 'Amiri',
                                     fontWeight: FontWeight.bold,
                                     color: Colors.red,
                                   ),
                                   dataTextStyle: const TextStyle(
-                                    fontSize: 25,
+                                    fontSize: 16,
+                                    fontFamily: 'Amiri',
                                     fontWeight: FontWeight.bold,
                                     color: Colors.black,
                                   ),
                                   columns: const [
-                                    DataColumn(label: Text('العام')),
                                     DataColumn(
-                                      label: Text('الإجمالي'),
+                                      label: Text(
+                                        'العام',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontFamily: 'Amiri',
+                                        ),
+                                      ),
+                                    ),
+                                    DataColumn(
+                                      label: Text(
+                                        'الإجمالي',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontFamily: 'Amiri',
+                                        ),
+                                      ),
                                       numeric: true,
                                     ),
                                   ],
@@ -918,7 +529,8 @@ class _GraceImportState extends State<GraceImport> {
                                                     Text(
                                                       'سنة ${yearEntry.key}',
                                                       style: const TextStyle(
-                                                        fontSize: 20,
+                                                        fontSize: 16,
+                                                        fontFamily: 'Amiri',
                                                         fontWeight:
                                                             FontWeight.bold,
                                                       ),
@@ -926,7 +538,8 @@ class _GraceImportState extends State<GraceImport> {
                                                     Text(
                                                       'الإجمالي: ${NumberFormat('#,###').format(yearlyTotals[yearEntry.key] ?? 0)}',
                                                       style: const TextStyle(
-                                                        fontSize: 18,
+                                                        fontSize: 16,
+                                                        fontFamily: 'Amiri',
                                                         fontWeight:
                                                             FontWeight.bold,
                                                       ),
@@ -946,24 +559,38 @@ class _GraceImportState extends State<GraceImport> {
                                                   dataRowHeight: 50,
                                                   headingTextStyle:
                                                       const TextStyle(
-                                                        fontSize: 25,
+                                                        fontSize: 16,
+                                                        fontFamily: 'Amiri',
                                                         fontWeight:
                                                             FontWeight.bold,
                                                         color: Colors.red,
                                                       ),
                                                   dataTextStyle:
                                                       const TextStyle(
-                                                        fontSize: 25,
+                                                        fontSize: 16,
+                                                        fontFamily: 'Amiri',
                                                         fontWeight:
                                                             FontWeight.bold,
                                                         color: Colors.black,
                                                       ),
                                                   columns: const [
                                                     DataColumn(
-                                                      label: Text('الشهر'),
+                                                      label: Text(
+                                                        'الشهر',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontFamily: 'Amiri',
+                                                        ),
+                                                      ),
                                                     ),
                                                     DataColumn(
-                                                      label: Text('المبلغ'),
+                                                      label: Text(
+                                                        'المبلغ',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontFamily: 'Amiri',
+                                                        ),
+                                                      ),
                                                       numeric: true,
                                                     ),
                                                   ],
@@ -979,7 +606,9 @@ class _GraceImportState extends State<GraceImport> {
                                                             Text(
                                                               month.toString(),
                                                               style: const TextStyle(
-                                                                fontSize: 25,
+                                                                fontSize: 16,
+                                                                fontFamily:
+                                                                    'Amiri',
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .bold,
@@ -996,7 +625,9 @@ class _GraceImportState extends State<GraceImport> {
                                                                     0,
                                                               ),
                                                               style: TextStyle(
-                                                                fontSize: 25,
+                                                                fontSize: 16,
+                                                                fontFamily:
+                                                                    'Amiri',
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .bold,
@@ -1037,13 +668,14 @@ class _GraceImportState extends State<GraceImport> {
       floatingActionButton: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          FloatingActionButton(
-            onPressed: _fetchPaymentData,
-            child: const Icon(Icons.refresh, size: 30),
-            backgroundColor: Colors.blue.shade800,
-          ),
+          // FloatingActionButton(
+          //   onPressed: _fetchPaymentData,
+          //   child: const Icon(Icons.refresh, size: 30),
+          //   backgroundColor: Colors.blue.shade800,
+          // ),
           const SizedBox(height: 10),
           FloatingActionButton(
+            mini: true,
             heroTag: 'pdf_button',
             onPressed: generateGracePDF,
             child: const Icon(Icons.picture_as_pdf, size: 30),

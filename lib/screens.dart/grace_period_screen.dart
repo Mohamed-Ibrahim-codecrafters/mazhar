@@ -14,7 +14,7 @@ class GracePeriodScreen extends StatefulWidget {
 
 class _GracePeriodScreenState extends State<GracePeriodScreen> {
   final List<TextEditingController> controllers = List.generate(
-    26,
+    27, // تم زيادة العدد لإضافة خانة رقم الهوية
     (index) => TextEditingController(),
   );
 
@@ -22,32 +22,33 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
   bool showSuccessDialog = false;
 
   final List<String> columnNames = [
-    "اسم العميل", // الفهرس 0
-    "نوع السيارة", // الفهرس 1
-    "الموديل", // الفهرس 2
-    "المواصفات", // الفهرس 3
-    "العدد", // الفهرس 4
-    "سعر السيارة", // الفهرس 5
-    "المبلغ الاجمالى", // الفهرس 6
-    "المالك", // الفهرس 7
-    "رقم الكمبيالة", // الفهرس 8
-    "تاريخ الكمبيالة", // الفهرس 9
-    "تاريخ الاستحقاق", // الفهرس 10
-    "مبلغ الكمبيالة", // الفهرس 11
-    "المقدم", // الفهرس 12
-    "الخصم", // الفهرس 13
-    "صافي الكمبيالة", // الفهرس 14
-    "عدد الاشهر", // الفهرس 15
-    "عدد الدفعات", // الفهرس 16
-    "المدة بالسنوات", // الفهرس 17
-    "إجمالي المدفوع", // الفهرس 18
-    "إجمالي المتبقي", // الفهرس 19
-    "إجمالي المستحق", // الفهرس 20
-    "الربح الشهرى", // الفهرس 21
-    "الربح السنوي", // الفهرس 22
-    "النسبة المئوية", // الفهرس 23
-    "اجمالى الربح", // الفهرس 24
-    "الملاحظات", // الفهرس 25
+    "اسم العميل",
+    "نوع السيارة",
+    "الموديل",
+    "المواصفات",
+    "العدد",
+    "سعر السيارة",
+    "المبلغ الاجمالى",
+    "المالك",
+    "رقم الكمبيالة",
+    "تاريخ الكمبيالة",
+    "تاريخ الاستحقاق",
+    "مبلغ الكمبيالة",
+    "المقدم",
+    "الخصم",
+    "صافي الكمبيالة",
+    "عدد الاشهر",
+    "عدد الدفعات",
+    "المدة بالسنوات",
+    "إجمالي المدفوع",
+    "إجمالي المتبقي",
+    "إجمالي المستحق",
+    "الربح الشهرى",
+    "الربح السنوي",
+    "النسبة المئوية",
+    "اجمالى الربح",
+    "الملاحظات",
+    "رقم الهوية", // تمت إضافته هنا
   ];
 
   @override
@@ -59,6 +60,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
     controllers[12].addListener(_updateCalculatedFields);
     controllers[13].addListener(_updateCalculatedFields);
     controllers[15].addListener(_updateCalculatedFields);
+    controllers[20].text = "0";
   }
 
   bool _isReadOnlyField(int index) {
@@ -68,6 +70,10 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
 
   void saveGracePeriodData() async {
     if (isSaving) return;
+
+    if (!_validateFields()) {
+      return;
+    }
 
     setState(() => isSaving = true);
 
@@ -82,6 +88,8 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
       "promissory_note_date": controllers[9].text,
       "due_date": controllers[10].text,
       "notes": controllers[25].text,
+      "id_number": controllers[26].text, // حفظ رقم الهوية
+      "search": controllers[26].text, // حفظ في حقل search للبحث
       "quantity": double.tryParse(controllers[4].text) ?? 0,
       "car_price": double.tryParse(controllers[5].text) ?? 0,
       "total_amount": double.tryParse(controllers[6].text) ?? 0,
@@ -198,9 +206,10 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
       );
     } else {
       return TextFormField(
+        style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
         controller: controllers[index],
         decoration: InputDecoration(
-          labelText: label,
+          labelText: '$label *',
           prefixIcon: Icon(icon),
           border: OutlineInputBorder(),
           contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 10),
@@ -244,9 +253,10 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
       );
     } else {
       return TextField(
+        style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
         controller: controllers[index],
         decoration: InputDecoration(
-          labelText: label,
+          labelText: '$label *',
           prefixIcon: Icon(icon),
           border: OutlineInputBorder(),
           contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 10),
@@ -273,7 +283,8 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
             Text(
               title,
               style: TextStyle(
-                fontSize: 18,
+                fontFamily: 'Amiri',
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF1E3A8A),
               ),
@@ -387,11 +398,8 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
     try {
       int dayInt = int.tryParse(day) ?? 0;
       int yearInt = int.tryParse(year) ?? 0;
-
-      // إذا كان الشهر مكتوبًا كرقم
       int monthInt = int.tryParse(month) ?? 0;
 
-      // إذا كان الشهر مكتوبًا بالعربية
       if (monthInt == 0) {
         monthInt = _convertArabicMonthToNumber(month);
       }
@@ -427,7 +435,15 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('المهلة', style: TextStyle(color: Colors.white)),
+        centerTitle: true,
+        title: Text(
+          'المهلة',
+          style: TextStyle(
+            color: Colors.yellow,
+            fontFamily: 'Amiri',
+            fontSize: 30,
+          ),
+        ),
         backgroundColor: Color(0xFF1E3A8A),
         iconTheme: IconThemeData(color: Colors.white),
         leading: BackButton(color: Colors.white),
@@ -454,7 +470,14 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
                   ]),
                   _buildSectionCard('مدة الدفع', [15, 16, 17]),
                   _buildSectionCard('التفاصيل المالية', [18, 19, 20]),
-                  _buildSectionCard('الأرباح والملاحظات', [21, 22, 23, 24, 25]),
+                  _buildSectionCard('الأرباح والملاحظات', [
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                  ]), // تمت إضافة رقم الهوية هنا
                   SizedBox(height: 20),
                   ElevatedButton(
                     onPressed: isSaving ? null : saveGracePeriodData,
@@ -472,7 +495,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
                     ),
                     child: Text(
                       isSaving ? 'جاري الحفظ...' : 'حفظ البيانات',
-                      style: TextStyle(fontSize: 16),
+                      style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
                     ),
                   ),
                 ],
@@ -499,14 +522,15 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
                     Text(
                       'تم الحفظ بنجاح ☺',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontFamily: 'Amiri',
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     SizedBox(height: 10),
                     Text(
                       'سيتم الانتقال الآن...',
-                      style: TextStyle(fontSize: 16),
+                      style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
                     ),
                   ],
                 ),
@@ -519,7 +543,6 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
 
   String formatNumber(dynamic value) {
     final numberFormat = NumberFormat("#,##0.00", "en_US");
-
     try {
       if (value is num) {
         return numberFormat.format(value);
@@ -531,5 +554,35 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
     } catch (e) {
       return "0.00";
     }
+  }
+
+  bool _validateFields() {
+    for (int i = 0; i < controllers.length; i++) {
+      if (controllers[i].text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("⚠️ يجب ملء حقل ${columnNames[i]}"),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return false;
+      }
+    }
+
+    final numericFields = [4, 5, 11, 12, 13, 15];
+    for (int i in numericFields) {
+      if (double.tryParse(controllers[i].text) == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("⚠️ حقل ${columnNames[i]} يجب أن يحتوي على رقم صحيح"),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return false;
+      }
+    }
+
+    return true;
   }
 }

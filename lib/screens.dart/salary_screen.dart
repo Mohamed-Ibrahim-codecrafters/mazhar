@@ -1,978 +1,3 @@
-// import 'package:cloud_firestore/cloud_firestore.dart';
-// import 'package:flutter/material.dart';
-// import 'package:intl/intl.dart';
-// import 'package:pdf/pdf.dart';
-// import 'package:pdf/widgets.dart' as pdfLib;
-// import 'package:printing/printing.dart';
-// import 'package:flutter/services.dart';
-// import 'package:su_hesapey25/drawer_menu.dart';
-
-// class SalaryScreen extends StatefulWidget {
-//   const SalaryScreen({super.key});
-
-//   @override
-//   _HouseExpensesScreenState createState() => _HouseExpensesScreenState();
-// }
-
-// class _HouseExpensesScreenState extends State<SalaryScreen> {
-//   final List<Map<String, dynamic>> expenses = [];
-//   String searchQuery = '';
-//   int serialNumber = 1;
-//   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-//   pdfLib.Font? _arabicFont;
-//   bool _isGeneratingPdf = false;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _loadExpenses();
-//     _loadArabicFont();
-//   }
-
-//   Future<void> _loadArabicFont() async {
-//     try {
-//       final fontData = await rootBundle.load(
-//         'assets/fonts/Amiri/Amiri-Regular.ttf',
-//       );
-//       setState(() {
-//         _arabicFont = pdfLib.Font.ttf(fontData);
-//       });
-//     } catch (e) {
-//       debugPrint('Failed to load font: $e');
-//     }
-//   }
-
-//   List<Map<String, dynamic>> _getSortedExpenses() {
-//     List<Map<String, dynamic>> sortedExpenses = List.from(expenses);
-
-//     sortedExpenses.sort((a, b) {
-//       int yearCompare = a['السنة'].compareTo(b['السنة']);
-//       if (yearCompare != 0) return yearCompare;
-//       return a['الشهر'].compareTo(b['الشهر']);
-//     });
-
-//     return sortedExpenses;
-//   }
-
-//   Future<void> generateHouseExpensesPDF() async {
-//     if (_arabicFont == null) {
-//       ScaffoldMessenger.of(
-//         context,
-//       ).showSnackBar(const SnackBar(content: Text('الخط العربي غير محمل')));
-//       return;
-//     }
-
-//     setState(() {
-//       _isGeneratingPdf = true;
-//     });
-
-//     try {
-//       final pdf = pdfLib.Document(
-//         theme: pdfLib.ThemeData.withFont(
-//           base: _arabicFont!,
-//           bold: _arabicFont!,
-//         ),
-//       );
-
-//       Map<String, double> yearlyTotals = {};
-//       double totalExpenses = 0;
-//       for (var expense in _getSortedExpenses()) {
-//         String year = '${expense['السنة']}';
-//         yearlyTotals[year] = (yearlyTotals[year] ?? 0) + expense['المبلغ'];
-//         totalExpenses += expense['المبلغ'];
-//       }
-
-//       pdf.addPage(
-//         pdfLib.MultiPage(
-//           pageFormat: PdfPageFormat.a4,
-//           theme: pdfLib.ThemeData.withFont(base: _arabicFont!),
-//           build:
-//               (context) => [
-//                 pdfLib.Directionality(
-//                   textDirection: pdfLib.TextDirection.rtl,
-//                   child: pdfLib.Column(
-//                     crossAxisAlignment: pdfLib.CrossAxisAlignment.stretch,
-//                     children: [
-//                       pdfLib.Header(
-//                         level: 0,
-//                         child: pdfLib.Text(
-//                           'تقرير الراتب الشهرى',
-//                           style: pdfLib.TextStyle(
-//                             fontSize: 24,
-//                             fontWeight: pdfLib.FontWeight.bold,
-//                             font: _arabicFont,
-//                           ),
-//                           textAlign: pdfLib.TextAlign.center,
-//                         ),
-//                       ),
-//                       pdfLib.SizedBox(height: 20),
-//                       pdfLib.Container(
-//                         decoration: pdfLib.BoxDecoration(
-//                           border: pdfLib.Border.all(color: PdfColors.blue),
-//                           borderRadius: pdfLib.BorderRadius.circular(5),
-//                         ),
-//                         padding: const pdfLib.EdgeInsets.all(10),
-//                         child: pdfLib.Row(
-//                           mainAxisAlignment:
-//                               pdfLib.MainAxisAlignment.spaceBetween,
-//                           children: [
-//                             pdfLib.Text(
-//                               'إجمالي الرواتب الشهرية',
-//                               style: pdfLib.TextStyle(
-//                                 fontWeight: pdfLib.FontWeight.bold,
-//                                 fontSize: 16,
-//                                 font: _arabicFont,
-//                               ),
-//                             ),
-//                             pdfLib.Text(
-//                               '${totalExpenses.toStringAsFixed(2)} ريال',
-//                               style: pdfLib.TextStyle(
-//                                 fontSize: 16,
-//                                 color: PdfColors.red,
-//                                 font: _arabicFont,
-//                               ),
-//                             ),
-//                           ],
-//                         ),
-//                       ),
-//                       pdfLib.SizedBox(height: 30),
-//                       pdfLib.Header(
-//                         level: 1,
-//                         child: pdfLib.Text(
-//                           'الإجماليات السنوية',
-//                           style: pdfLib.TextStyle(font: _arabicFont),
-//                         ),
-//                       ),
-//                       _buildYearlySummaryTable(yearlyTotals),
-//                       pdfLib.SizedBox(height: 30),
-//                       pdfLib.Header(
-//                         level: 1,
-//                         child: pdfLib.Text(
-//                           'الراتب الشهرى',
-//                           style: pdfLib.TextStyle(font: _arabicFont),
-//                         ),
-//                       ),
-//                       _buildMonthlyExpensesTable(),
-//                     ],
-//                   ),
-//                 ),
-//               ],
-//         ),
-//       );
-
-//       await Printing.layoutPdf(
-//         onLayout: (PdfPageFormat format) async => pdf.save(),
-//         name: 'تقرير_الراتب_الشهرى_${DateTime.now().millisecondsSinceEpoch}',
-//       );
-//     } catch (e) {
-//       ScaffoldMessenger.of(
-//         context,
-//       ).showSnackBar(SnackBar(content: Text('حدث خطأ في إنشاء PDF: $e')));
-//     } finally {
-//       setState(() {
-//         _isGeneratingPdf = false;
-//       });
-//     }
-//   }
-
-//   pdfLib.Widget _buildYearlySummaryTable(Map<String, double> yearlyTotals) {
-//     var sortedEntries =
-//         yearlyTotals.entries.toList()
-//           ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key)));
-
-//     return pdfLib.Directionality(
-//       textDirection: pdfLib.TextDirection.rtl,
-//       child: pdfLib.Table(
-//         border: pdfLib.TableBorder.all(color: PdfColors.blue),
-//         columnWidths: {
-//           0: pdfLib.FlexColumnWidth(2),
-//           1: pdfLib.FlexColumnWidth(3),
-//         },
-//         children: [
-//           pdfLib.TableRow(
-//             decoration: pdfLib.BoxDecoration(color: PdfColors.blue50),
-//             children: [
-//               _buildPdfHeaderCell('العام'),
-//               _buildPdfHeaderCell('الإجمالي'),
-//             ],
-//           ),
-//           ...sortedEntries
-//               .map(
-//                 (entry) => pdfLib.TableRow(
-//                   children: [
-//                     _buildPdfDataCell(entry.key),
-//                     _buildPdfDataCell('${entry.value.toStringAsFixed(2)} ريال'),
-//                   ],
-//                 ),
-//               )
-//               .toList(),
-//         ],
-//       ),
-//     );
-//   }
-
-//   pdfLib.Widget _buildMonthlyExpensesTable() {
-//     return pdfLib.Directionality(
-//       textDirection: pdfLib.TextDirection.rtl,
-//       child: pdfLib.Table(
-//         border: pdfLib.TableBorder.all(color: PdfColors.blue),
-//         columnWidths: {
-//           0: pdfLib.FlexColumnWidth(0.8),
-//           1: pdfLib.FlexColumnWidth(1.2),
-//           2: pdfLib.FlexColumnWidth(1.2),
-//           3: pdfLib.FlexColumnWidth(1.5),
-//           4: pdfLib.FlexColumnWidth(2.0),
-//         },
-//         children: [
-//           pdfLib.TableRow(
-//             decoration: pdfLib.BoxDecoration(color: PdfColors.blue50),
-//             children: [
-//               _buildPdfHeaderCell('م'),
-//               _buildPdfHeaderCell('الشهر'),
-//               _buildPdfHeaderCell('العام'),
-//               _buildPdfHeaderCell('المبلغ'),
-//               _buildPdfHeaderCell('ملاحظات'),
-//             ],
-//           ),
-//           ..._getSortedExpenses()
-//               .map(
-//                 (expense) => pdfLib.TableRow(
-//                   children: [
-//                     _buildPdfDataCell(expense['المسلسل'].toString()),
-//                     _buildPdfDataCell(expense['الشهر'].toString()),
-//                     _buildPdfDataCell(expense['السنة'].toString()),
-//                     _buildPdfDataCell(
-//                       '${expense['المبلغ'].toStringAsFixed(2)} ريال',
-//                     ),
-//                     _buildPdfDataCell(expense['ملاحظات']?.toString() ?? '-'),
-//                   ],
-//                 ),
-//               )
-//               .toList(),
-//         ],
-//       ),
-//     );
-//   }
-
-//   pdfLib.Widget _buildPdfHeaderCell(String text) {
-//     return pdfLib.Container(
-//       padding: const pdfLib.EdgeInsets.all(5),
-//       child: pdfLib.Text(
-//         text,
-//         style: pdfLib.TextStyle(
-//           fontWeight: pdfLib.FontWeight.bold,
-//           fontSize: 12,
-//           font: _arabicFont,
-//         ),
-//         textAlign: pdfLib.TextAlign.center,
-//       ),
-//     );
-//   }
-
-//   pdfLib.Widget _buildPdfDataCell(String text) {
-//     return pdfLib.Container(
-//       padding: const pdfLib.EdgeInsets.all(5),
-//       child: pdfLib.Text(
-//         text,
-//         style: pdfLib.TextStyle(fontSize: 10, font: _arabicFont),
-//         textAlign: pdfLib.TextAlign.center,
-//       ),
-//     );
-//   }
-
-//   Future<void> _loadExpenses() async {
-//     try {
-//       final querySnapshot = await _firestore.collection('Salary_screen').get();
-
-//       setState(() {
-//         expenses.clear();
-//         for (var doc in querySnapshot.docs) {
-//           expenses.add(doc.data());
-//         }
-//         if (expenses.isNotEmpty) {
-//           serialNumber =
-//               expenses
-//                   .map((e) => e['المسلسل'] as int)
-//                   .reduce((a, b) => a > b ? a : b) +
-//               1;
-//         }
-//       });
-//     } catch (e) {
-//       print('Error loading expenses: $e');
-//       ScaffoldMessenger.of(
-//         context,
-//       ).showSnackBar(SnackBar(content: Text('حدث خطأ في جلب البيانات: $e')));
-//     }
-//   }
-
-//   void _showSuccessDialog() {
-//     showDialog(
-//       context: context,
-//       barrierDismissible: false,
-//       builder:
-//           (context) => AlertDialog(
-//             backgroundColor: Colors.transparent,
-//             elevation: 0,
-//             content: Container(
-//               padding: EdgeInsets.all(20),
-//               decoration: BoxDecoration(
-//                 color: Colors.white,
-//                 borderRadius: BorderRadius.circular(20),
-//               ),
-//               child: Column(
-//                 mainAxisSize: MainAxisSize.min,
-//                 children: [
-//                   Icon(Icons.check_circle, color: Colors.green, size: 80),
-//                   SizedBox(height: 20),
-//                   Text(
-//                     'تم الحفظ بنجاح ☺',
-//                     style: TextStyle(
-//                       fontSize: 24,
-//                       fontWeight: FontWeight.bold,
-//                       color: Colors.green,
-//                     ),
-//                     textAlign: TextAlign.center,
-//                   ),
-//                   SizedBox(height: 20),
-//                   ElevatedButton(
-//                     style: ElevatedButton.styleFrom(
-//                       backgroundColor: Colors.green,
-//                       padding: EdgeInsets.symmetric(
-//                         horizontal: 30,
-//                         vertical: 12,
-//                       ),
-//                     ),
-//                     onPressed: () => Navigator.pop(context),
-//                     child: Text('حسناً', style: TextStyle(fontSize: 18)),
-//                   ),
-//                 ],
-//               ),
-//             ),
-//           ),
-//     );
-//   }
-
-//   Future<void> _saveAllExpenses() async {
-//     try {
-//       final batch = _firestore.batch();
-//       final oldExpenses = await _firestore.collection('Salary_screen').get();
-//       for (var doc in oldExpenses.docs) {
-//         batch.delete(doc.reference);
-//       }
-//       await batch.commit();
-
-//       for (var expense in expenses) {
-//         await _firestore.collection('Salary_screen').add(expense);
-//       }
-
-//       _showSuccessDialog();
-//       ScaffoldMessenger.of(
-//         context,
-//       ).showSnackBar(SnackBar(content: Text('تم حفظ جميع المصروفات بنجاح')));
-//     } catch (e) {
-//       ScaffoldMessenger.of(
-//         context,
-//       ).showSnackBar(SnackBar(content: Text('حدث خطأ أثناء الحفظ: $e')));
-//     }
-//   }
-
-//   void _addNewExpense() {
-//     int selectedMonth = DateTime.now().month;
-//     TextEditingController yearController = TextEditingController(
-//       text: DateTime.now().year.toString(),
-//     );
-//     TextEditingController amountController = TextEditingController();
-//     TextEditingController notesController = TextEditingController();
-//     String? yearError;
-
-//     showDialog(
-//       context: context,
-//       builder: (context) {
-//         return StatefulBuilder(
-//           builder: (dialogContext, dialogSetState) {
-//             return AlertDialog(
-//               title: Text('إضافة راتب جديد'),
-//               content: SingleChildScrollView(
-//                 child: Column(
-//                   mainAxisSize: MainAxisSize.min,
-//                   children: [
-//                     DropdownButtonFormField<int>(
-//                       value: selectedMonth,
-//                       items: List.generate(12, (index) {
-//                         return DropdownMenuItem(
-//                           value: index + 1,
-//                           child: Text('${index + 1}'),
-//                         );
-//                       }),
-//                       onChanged: (value) {
-//                         if (value != null) selectedMonth = value;
-//                       },
-//                       decoration: InputDecoration(
-//                         labelText: 'اختر الشهر (رقم)',
-//                       ),
-//                     ),
-//                     SizedBox(height: 10),
-//                     TextField(
-//                       controller: yearController,
-//                       decoration: InputDecoration(
-//                         labelText: 'السنة',
-//                         errorText: yearError,
-//                         border: OutlineInputBorder(
-//                           borderRadius: BorderRadius.circular(10),
-//                         ),
-//                       ),
-//                       keyboardType: TextInputType.number,
-//                       onChanged: (value) {
-//                         if (value.isNotEmpty) {
-//                           dialogSetState(() => yearError = null);
-//                         }
-//                       },
-//                     ),
-//                     SizedBox(height: 10),
-//                     TextField(
-//                       controller: amountController,
-//                       decoration: InputDecoration(
-//                         labelText: 'المبلغ',
-//                         border: OutlineInputBorder(
-//                           borderRadius: BorderRadius.circular(10),
-//                         ),
-//                       ),
-//                       keyboardType: TextInputType.numberWithOptions(
-//                         decimal: true,
-//                       ),
-//                     ),
-//                     SizedBox(height: 10),
-//                     TextField(
-//                       controller: notesController,
-//                       decoration: InputDecoration(
-//                         labelText: 'ملاحظات (اختياري)',
-//                         border: OutlineInputBorder(
-//                           borderRadius: BorderRadius.circular(10),
-//                         ),
-//                       ),
-//                       maxLines: 2,
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//               actions: [
-//                 TextButton(
-//                   onPressed: () => Navigator.pop(dialogContext),
-//                   child: Text('إلغاء'),
-//                 ),
-//                 ElevatedButton(
-//                   onPressed: () {
-//                     if (yearController.text.isEmpty) {
-//                       dialogSetState(() => yearError = 'يجب إدخال السنة');
-//                       return;
-//                     }
-
-//                     final year = int.tryParse(yearController.text);
-//                     if (year == null) {
-//                       dialogSetState(() => yearError = 'يجب إدخال رقم صحيح');
-//                       return;
-//                     }
-
-//                     if (year < 1400 || year > 2200) {
-//                       dialogSetState(
-//                         () => yearError = 'السنة يجب أن تكون بين 1400 و2200',
-//                       );
-//                       return;
-//                     }
-
-//                     if (amountController.text.isEmpty) {
-//                       return;
-//                     }
-
-//                     final newExpense = {
-//                       'المسلسل': serialNumber++,
-//                       'الشهر': selectedMonth,
-//                       'السنة': year,
-//                       'المبلغ': double.parse(amountController.text),
-//                       'ملاحظات': notesController.text,
-//                       'timestamp': FieldValue.serverTimestamp(),
-//                     };
-
-//                     Navigator.pop(dialogContext);
-
-//                     if (mounted) {
-//                       setState(() {
-//                         expenses.add(newExpense);
-//                         searchQuery = '';
-//                       });
-//                     }
-
-//                     ScaffoldMessenger.of(context).showSnackBar(
-//                       SnackBar(content: Text('تمت إضافة الراتب بنجاح')),
-//                     );
-//                   },
-//                   child: Text('إضافة'),
-//                 ),
-//               ],
-//             );
-//           },
-//         );
-//       },
-//     );
-//   }
-
-//   Widget _buildExpensesTable() {
-//     List<Map<String, dynamic>> displayedExpenses = _getSortedExpenses();
-
-//     if (searchQuery.isNotEmpty) {
-//       displayedExpenses =
-//           displayedExpenses
-//               .where(
-//                 (expense) => expense['السنة'].toString().contains(searchQuery),
-//               )
-//               .toList();
-//     }
-
-//     return displayedExpenses.isEmpty
-//         ? Container(
-//           width: MediaQuery.of(context).size.width,
-//           height: 100,
-//           child: Center(
-//             child: Text(
-//               'لا توجد اى رواتب مضافة',
-//               style: TextStyle(fontSize: 16),
-//             ),
-//           ),
-//         )
-//         : Card(
-//           elevation: 4,
-//           shape: RoundedRectangleBorder(
-//             borderRadius: BorderRadius.circular(12),
-//           ),
-//           child: Padding(
-//             padding: const EdgeInsets.all(10.0),
-//             child: SingleChildScrollView(
-//               scrollDirection: Axis.horizontal,
-//               child: Container(
-//                 width: MediaQuery.of(context).size.width * 0.95,
-//                 child: DataTable(
-//                   border: TableBorder.all(color: Colors.grey, width: 1.5),
-//                   headingRowColor: MaterialStateColor.resolveWith(
-//                     (states) => Colors.blue.shade100,
-//                   ),
-//                   columns: [
-//                     DataColumn(
-//                       label: Expanded(
-//                         child: Center(
-//                           child: Text(
-//                             'م',
-//                             style: TextStyle(
-//                               fontSize: 18,
-//                               color: Colors.black,
-//                               fontWeight: FontWeight.bold,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                     ),
-//                     DataColumn(
-//                       label: Expanded(
-//                         child: Center(
-//                           child: Text(
-//                             'الشهر',
-//                             style: TextStyle(
-//                               fontSize: 18,
-//                               color: Colors.black,
-//                               fontWeight: FontWeight.bold,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                     ),
-//                     DataColumn(
-//                       label: Expanded(
-//                         child: Center(
-//                           child: Text(
-//                             'العام',
-//                             style: TextStyle(
-//                               fontSize: 18,
-//                               color: Colors.black,
-//                               fontWeight: FontWeight.bold,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                     ),
-//                     DataColumn(
-//                       label: Expanded(
-//                         child: Center(
-//                           child: Text(
-//                             'المبلغ',
-//                             style: TextStyle(
-//                               fontSize: 18,
-//                               color: Colors.black,
-//                               fontWeight: FontWeight.bold,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                     ),
-//                     DataColumn(
-//                       label: Expanded(
-//                         child: Center(
-//                           child: Text(
-//                             'ملاحظات',
-//                             style: TextStyle(
-//                               fontSize: 18,
-//                               color: Colors.black,
-//                               fontWeight: FontWeight.bold,
-//                             ),
-//                           ),
-//                         ),
-//                       ),
-//                     ),
-//                   ],
-//                   rows:
-//                       displayedExpenses.map((expense) {
-//                         return DataRow(
-//                           cells: [
-//                             DataCell(
-//                               Center(
-//                                 child: Text(
-//                                   expense['المسلسل'].toString(),
-//                                   style: TextStyle(
-//                                     fontSize: 18,
-//                                     color: Colors.black,
-//                                     fontWeight: FontWeight.bold,
-//                                   ),
-//                                 ),
-//                               ),
-//                             ),
-//                             DataCell(
-//                               Center(
-//                                 child: Text(
-//                                   expense['الشهر'].toString(),
-//                                   style: TextStyle(
-//                                     fontSize: 18,
-//                                     color: Colors.black,
-//                                     fontWeight: FontWeight.bold,
-//                                   ),
-//                                 ),
-//                               ),
-//                             ),
-//                             DataCell(
-//                               Center(
-//                                 child: Text(
-//                                   expense['السنة'].toString(),
-//                                   style: TextStyle(
-//                                     fontSize: 18,
-//                                     color: Colors.black,
-//                                     fontWeight: FontWeight.bold,
-//                                   ),
-//                                 ),
-//                               ),
-//                             ),
-//                             DataCell(
-//                               Center(
-//                                 child: Text(
-//                                   formatNumber(expense['المبلغ']),
-//                                   style: TextStyle(
-//                                     fontSize: 18,
-//                                     color: Colors.black,
-//                                     fontWeight: FontWeight.bold,
-//                                   ),
-//                                 ),
-//                               ),
-//                             ),
-
-//                             DataCell(
-//                               Center(
-//                                 child: Text(
-//                                   expense['ملاحظات']?.toString() ?? '-',
-//                                   style: TextStyle(
-//                                     fontSize: 20,
-//                                     fontWeight: FontWeight.bold,
-//                                     color:
-//                                         expense['ملاحظات']
-//                                                     ?.toString()
-//                                                     .isNotEmpty ==
-//                                                 true
-//                                             ? Colors.blue.shade900
-//                                             : Colors.grey,
-//                                   ),
-//                                 ),
-//                               ),
-//                             ),
-//                           ],
-//                         );
-//                       }).toList(),
-//                 ),
-//               ),
-//             ),
-//           ),
-//         );
-//   }
-
-//   Widget _buildTitle(String title, IconData icon) {
-//     return Row(
-//       mainAxisAlignment: MainAxisAlignment.center,
-//       children: [
-//         Icon(icon, color: Colors.blue.shade800),
-//         SizedBox(width: 8),
-//         Expanded(
-//           child: Center(
-//             child: Text(
-//               title,
-//               style: TextStyle(
-//                 fontSize: 30,
-//                 fontWeight: FontWeight.w900,
-//                 color: Colors.purple.shade900,
-//               ),
-//             ),
-//           ),
-//         ),
-//       ],
-//     );
-//   }
-
-//   Widget _buildSearchField() {
-//     return TextField(
-//       decoration: InputDecoration(
-//         hintText: 'ابحث عن الراتب باستخدام العام فقط',
-//         hintStyle: TextStyle(
-//           fontSize: 22,
-//           color: Colors.black87,
-//           fontWeight: FontWeight.bold,
-//         ),
-//         prefixIcon: Icon(Icons.search),
-//         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-//       ),
-//       keyboardType: TextInputType.number,
-//       onChanged: (value) {
-//         setState(() {
-//           searchQuery = value;
-//         });
-//       },
-//     );
-//   }
-
-//   Widget _buildSummaryCard(String title, double amount) {
-//     return Card(
-//       elevation: 3,
-//       color: Colors.yellow.shade50,
-//       child: ListTile(
-//         leading: Icon(Icons.attach_money, color: Colors.red.shade700),
-//         title: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
-//         trailing: Text(
-//           '${formatNumber(amount)} ريال',
-//           style: TextStyle(
-//             fontSize: 22,
-//             fontWeight: FontWeight.bold,
-//             color: Colors.red.shade700,
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-
-//   Widget _buildSummaryTable(String title, Map<String, double> data) {
-//     var sortedEntries =
-//         data.entries.toList()
-//           ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key)));
-
-//     return Card(
-//       elevation: 4,
-//       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-//       child: Padding(
-//         padding: const EdgeInsets.all(10.0),
-//         child: SingleChildScrollView(
-//           scrollDirection: Axis.horizontal,
-//           child: Container(
-//             width: MediaQuery.of(context).size.width * 0.90,
-//             child: DataTable(
-//               border: TableBorder.all(color: Colors.grey, width: 1.5),
-//               headingRowColor: MaterialStateColor.resolveWith(
-//                 (states) => Colors.red.shade100,
-//               ),
-//               columns: [
-//                 DataColumn(
-//                   label: Expanded(
-//                     child: Center(
-//                       child: Text(
-//                         'العام',
-//                         style: TextStyle(
-//                           fontSize: 18,
-//                           color: Colors.black,
-//                           fontWeight: FontWeight.bold,
-//                         ),
-//                       ),
-//                     ),
-//                   ),
-//                 ),
-//                 DataColumn(
-//                   label: Expanded(
-//                     child: Center(
-//                       child: Text(
-//                         'إجمالي الراواتب',
-//                         style: TextStyle(
-//                           fontSize: 18,
-//                           color: Colors.black,
-//                           fontWeight: FontWeight.bold,
-//                         ),
-//                       ),
-//                     ),
-//                   ),
-//                 ),
-//               ],
-//               rows:
-//                   sortedEntries.map((entry) {
-//                     return DataRow(
-//                       cells: [
-//                         DataCell(
-//                           Center(
-//                             child: Text(
-//                               entry.key,
-//                               style: TextStyle(
-//                                 fontSize: 18,
-//                                 color: Colors.black,
-//                                 fontWeight: FontWeight.bold,
-//                               ),
-//                             ),
-//                           ),
-//                         ),
-//                         DataCell(
-//                           Center(
-//                             child: Text(
-//                               '${formatNumber(entry.value)} ريال',
-//                               style: TextStyle(
-//                                 fontSize: 18,
-//                                 color: Colors.black,
-//                                 fontWeight: FontWeight.bold,
-//                               ),
-//                             ),
-//                           ),
-//                         ),
-//                       ],
-//                     );
-//                   }).toList(),
-//             ),
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     Map<String, double> yearlyTotals = {};
-//     double totalExpenses = 0;
-
-//     for (var expense in _getSortedExpenses()) {
-//       String year = '${expense['السنة']}';
-//       yearlyTotals[year] = (yearlyTotals[year] ?? 0) + expense['المبلغ'];
-//       totalExpenses += expense['المبلغ'];
-//     }
-
-//     return Scaffold(
-//       appBar: AppBar(
-//         centerTitle: true,
-//         title: Text(
-//           'الراتب الشهرى',
-//           style: TextStyle(
-//             color: Colors.white,
-//             fontWeight: FontWeight.bold,
-//             fontSize: 30,
-//           ),
-//         ),
-//         backgroundColor: Colors.blue.shade800,
-//         iconTheme: IconThemeData(color: Colors.white),
-//         leading: BackButton(color: Colors.white),
-//       ),
-//       drawer: DrawerMenu(),
-//       body: Padding(
-//         padding: EdgeInsets.all(12.0),
-//         child: Column(
-//           crossAxisAlignment: CrossAxisAlignment.start,
-//           children: [
-//             _buildSummaryCard('إجمالي الراتب الشهرى', totalExpenses),
-//             SizedBox(height: 10),
-//             _buildSearchField(),
-//             SizedBox(height: 10),
-//             _buildTitle('الراتب الشهرى', Icons.list),
-//             SizedBox(height: 10),
-
-//             // جدول المصروفات
-//             Expanded(
-//               child: SingleChildScrollView(
-//                 scrollDirection: Axis.vertical,
-//                 child: SingleChildScrollView(
-//                   scrollDirection: Axis.horizontal,
-//                   child: _buildExpensesTable(),
-//                 ),
-//               ),
-//             ),
-
-//             SizedBox(height: 8),
-
-//             // قسم الإجماليات السنوية
-//             Container(
-//               height: 250,
-//               child: SingleChildScrollView(
-//                 child: Column(
-//                   children: [
-//                     _buildSummaryTable('إجمالي الراتب السنوى', yearlyTotals),
-//                   ],
-//                 ),
-//               ),
-//             ),
-//           ],
-//         ),
-//       ),
-//       floatingActionButton: Row(
-//         mainAxisAlignment: MainAxisAlignment.end,
-//         children: [
-//           SizedBox(width: 10),
-//           FloatingActionButton(
-//             heroTag: 'pdf_button',
-//             backgroundColor: Colors.red,
-//             onPressed: generateHouseExpensesPDF,
-//             tooltip: 'انشاء ملف pdf',
-//             child: Icon(Icons.picture_as_pdf, color: Colors.white),
-//           ),
-//           SizedBox(width: 10),
-//           FloatingActionButton(
-//             heroTag: 'save_button',
-//             backgroundColor: Colors.green,
-//             onPressed: _saveAllExpenses,
-//             tooltip: 'حفظ الراتب',
-//             child: Icon(Icons.save, color: Colors.white),
-//           ),
-//           SizedBox(width: 10),
-//           FloatingActionButton(
-//             heroTag: 'add_button',
-//             backgroundColor: Colors.blue.shade800,
-//             onPressed: _addNewExpense,
-//             tooltip: 'إضافة راتب جديد',
-//             child: Icon(Icons.add, color: Colors.white),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   String formatNumber(dynamic value) {
-//     final numberFormat = NumberFormat('#,##0.##', 'ar');
-
-//     try {
-//       if (value is num) {
-//         return numberFormat.format(value);
-//       } else if (value is String) {
-//         String cleanValue = value.replaceAll(',', '').replaceAll('٬', '');
-//         double? parsedValue = double.tryParse(cleanValue);
-//         return parsedValue != null ? numberFormat.format(parsedValue) : '0';
-//       }
-//       return '0';
-//     } catch (e) {
-//       return '0';
-//     }
-//   }
-// }
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -1050,91 +75,46 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
         ),
       );
 
+      // حساب الإجماليات
       Map<String, double> yearlyTotals = {};
       double totalExpenses = 0;
-      for (var expense in _getSortedExpenses()) {
+      List<Map<String, dynamic>> sortedExpenses = _getSortedExpenses();
+
+      for (var expense in sortedExpenses) {
         String year = '${expense['السنة']}';
         yearlyTotals[year] = (yearlyTotals[year] ?? 0) + expense['المبلغ'];
         totalExpenses += expense['المبلغ'];
       }
 
+      // الصفحة الأولى: ملخص
       pdf.addPage(
         pdfLib.MultiPage(
           pageFormat: PdfPageFormat.a4,
-          theme: pdfLib.ThemeData.withFont(base: _arabicFont!),
-          build:
-              (context) => [
-                pdfLib.Directionality(
-                  textDirection: pdfLib.TextDirection.rtl,
-                  child: pdfLib.Column(
-                    crossAxisAlignment: pdfLib.CrossAxisAlignment.stretch,
-                    children: [
-                      pdfLib.Header(
-                        level: 0,
-                        child: pdfLib.Text(
-                          'تقرير الراتب الشهرى',
-                          style: pdfLib.TextStyle(
-                            fontSize: 24,
-                            fontWeight: pdfLib.FontWeight.bold,
-                            font: _arabicFont,
-                          ),
-                          textAlign: pdfLib.TextAlign.center,
-                        ),
-                      ),
-                      pdfLib.SizedBox(height: 20),
-                      pdfLib.Container(
-                        decoration: pdfLib.BoxDecoration(
-                          border: pdfLib.Border.all(color: PdfColors.blue),
-                          borderRadius: pdfLib.BorderRadius.circular(5),
-                        ),
-                        padding: const pdfLib.EdgeInsets.all(10),
-                        child: pdfLib.Row(
-                          mainAxisAlignment:
-                              pdfLib.MainAxisAlignment.spaceBetween,
-                          children: [
-                            pdfLib.Text(
-                              'إجمالي الرواتب الشهرية',
-                              style: pdfLib.TextStyle(
-                                fontWeight: pdfLib.FontWeight.bold,
-                                fontSize: 16,
-                                font: _arabicFont,
-                              ),
-                            ),
-                            pdfLib.Text(
-                              '${totalExpenses.toStringAsFixed(2)} ريال',
-                              style: pdfLib.TextStyle(
-                                fontSize: 16,
-                                color: PdfColors.red,
-                                font: _arabicFont,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      pdfLib.SizedBox(height: 30),
-                      pdfLib.Header(
-                        level: 1,
-                        child: pdfLib.Text(
-                          'الإجماليات السنوية',
-                          style: pdfLib.TextStyle(font: _arabicFont),
-                        ),
-                      ),
-                      _buildYearlySummaryTable(yearlyTotals),
-                      pdfLib.SizedBox(height: 30),
-                      pdfLib.Header(
-                        level: 1,
-                        child: pdfLib.Text(
-                          'الراتب الشهرى',
-                          style: pdfLib.TextStyle(font: _arabicFont),
-                        ),
-                      ),
-                      _buildMonthlyExpensesTable(),
-                    ],
-                  ),
-                ),
-              ],
+          build: (context) => [_buildSummaryPage(totalExpenses)],
         ),
       );
+
+      // الصفحات التالية: الاجماليات السنوية (كل صفحة بها 20 صف كحد أقصى)
+      final yearlyPages = _buildPaginatedYearlyTables(yearlyTotals);
+      pdf.addPage(
+        pdfLib.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) => yearlyPages,
+        ),
+      );
+
+      // صفحات الشهور حسب السنة (صفحة لكل سنة)
+      final years = yearlyTotals.keys.toList()..sort();
+      for (var year in years) {
+        final yearExpenses =
+            sortedExpenses.where((e) => '${e['السنة']}' == year).toList();
+        pdf.addPage(
+          pdfLib.MultiPage(
+            pageFormat: PdfPageFormat.a4,
+            build: (context) => [_buildYearlyMonthlyTable(year, yearExpenses)],
+          ),
+        );
+      }
 
       await Printing.layoutPdf(
         onLayout: (PdfPageFormat format) async => pdf.save(),
@@ -1151,82 +131,152 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
     }
   }
 
-  pdfLib.Widget _buildYearlySummaryTable(Map<String, double> yearlyTotals) {
-    var sortedEntries =
-        yearlyTotals.entries.toList()
-          ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key)));
-
+  pdfLib.Widget _buildSummaryPage(double totalExpenses) {
     return pdfLib.Directionality(
       textDirection: pdfLib.TextDirection.rtl,
-      child: pdfLib.Table(
-        border: pdfLib.TableBorder.all(color: PdfColors.blue),
-        columnWidths: {
-          0: pdfLib.FlexColumnWidth(2),
-          1: pdfLib.FlexColumnWidth(3),
-        },
+      child: pdfLib.Column(
+        crossAxisAlignment: pdfLib.CrossAxisAlignment.stretch,
         children: [
-          pdfLib.TableRow(
-            decoration: pdfLib.BoxDecoration(color: PdfColors.blue50),
-            children: [
-              _buildPdfHeaderCell('العام'),
-              _buildPdfHeaderCell('الإجمالي'),
-            ],
+          pdfLib.Header(
+            level: 0,
+            child: pdfLib.Text(
+              'ملخص الراتب الشهرى',
+              style: pdfLib.TextStyle(font: _arabicFont, fontSize: 24),
+            ),
           ),
-          ...sortedEntries
-              .map(
-                (entry) => pdfLib.TableRow(
-                  children: [
-                    _buildPdfDataCell(entry.key),
-                    _buildPdfDataCell('${entry.value.toStringAsFixed(2)} ريال'),
-                  ],
-                ),
-              )
-              .toList(),
+          pdfLib.SizedBox(height: 20),
+          pdfLib.Text(
+            'إجمالي الرواتب الشهرية: ${totalExpenses.toStringAsFixed(2)} ريال',
+            style: pdfLib.TextStyle(
+              font: _arabicFont,
+              fontSize: 18,
+              color: PdfColors.red,
+            ),
+            textAlign: pdfLib.TextAlign.right,
+          ),
         ],
       ),
     );
   }
 
-  pdfLib.Widget _buildMonthlyExpensesTable() {
-    return pdfLib.Directionality(
-      textDirection: pdfLib.TextDirection.rtl,
-      child: pdfLib.Table(
-        border: pdfLib.TableBorder.all(color: PdfColors.blue),
-        columnWidths: {
-          0: pdfLib.FlexColumnWidth(1.2),
-          1: pdfLib.FlexColumnWidth(1.2),
-          2: pdfLib.FlexColumnWidth(1.5),
-          3: pdfLib.FlexColumnWidth(2.0),
-        },
-        children: [
-          pdfLib.TableRow(
-            decoration: pdfLib.BoxDecoration(color: PdfColors.blue50),
+  List<pdfLib.Widget> _buildPaginatedYearlyTables(
+    Map<String, double> yearlyTotals,
+  ) {
+    var sortedEntries =
+        yearlyTotals.entries.toList()
+          ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key)));
+
+    const rowsPerPage = 20; // عدد الصفوف في كل صفحة
+    List<pdfLib.Widget> pages = [];
+
+    for (int i = 0; i < sortedEntries.length; i += rowsPerPage) {
+      final chunk = sortedEntries.skip(i).take(rowsPerPage).toList();
+
+      pages.add(
+        pdfLib.Directionality(
+          textDirection: pdfLib.TextDirection.rtl,
+          child: pdfLib.Column(
+            crossAxisAlignment: pdfLib.CrossAxisAlignment.stretch,
             children: [
-              _buildPdfHeaderCell('الشهر'),
-              _buildPdfHeaderCell('العام'),
-              _buildPdfHeaderCell('المبلغ'),
-              _buildPdfHeaderCell('ملاحظات'),
+              pdfLib.Header(
+                level: 1,
+                child: pdfLib.Text(
+                  'الإجماليات السنوية',
+                  style: pdfLib.TextStyle(font: _arabicFont),
+                ),
+              ),
+              pdfLib.Table(
+                border: pdfLib.TableBorder.all(color: PdfColors.blue),
+                columnWidths: {
+                  0: pdfLib.FlexColumnWidth(2),
+                  1: pdfLib.FlexColumnWidth(3),
+                },
+                children: [
+                  pdfLib.TableRow(
+                    decoration: pdfLib.BoxDecoration(color: PdfColors.blue50),
+                    children: [
+                      _buildPdfHeaderCell('العام'),
+                      _buildPdfHeaderCell('الإجمالي'),
+                    ],
+                  ),
+                  ...chunk.map(
+                    (entry) => pdfLib.TableRow(
+                      children: [
+                        _buildPdfDataCell(entry.key),
+                        _buildPdfDataCell(
+                          '${entry.value.toStringAsFixed(2)} ريال',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
-          ..._getSortedExpenses()
-              .map(
+        ),
+      );
+    }
+
+    return pages;
+  }
+
+  pdfLib.Widget _buildYearlyMonthlyTable(
+    String year,
+    List<Map<String, dynamic>> yearExpenses,
+  ) {
+    // ترتيب حسب الشهر
+    yearExpenses.sort(
+      (a, b) =>
+          int.parse('${a['الشهر']}').compareTo(int.parse('${b['الشهر']}')),
+    );
+
+    return pdfLib.Directionality(
+      textDirection: pdfLib.TextDirection.rtl,
+      child: pdfLib.Column(
+        crossAxisAlignment: pdfLib.CrossAxisAlignment.stretch,
+        children: [
+          pdfLib.Header(
+            level: 1,
+            child: pdfLib.Text(
+              'راتب سنة $year',
+              style: pdfLib.TextStyle(font: _arabicFont, fontSize: 18),
+            ),
+          ),
+          pdfLib.Table(
+            border: pdfLib.TableBorder.all(color: PdfColors.blue),
+            columnWidths: {
+              0: pdfLib.FlexColumnWidth(1.5),
+              1: pdfLib.FlexColumnWidth(2),
+              2: pdfLib.FlexColumnWidth(2),
+            },
+            children: [
+              pdfLib.TableRow(
+                decoration: pdfLib.BoxDecoration(color: PdfColors.blue50),
+                children: [
+                  _buildPdfHeaderCell('الشهر'),
+                  _buildPdfHeaderCell('المبلغ'),
+                  _buildPdfHeaderCell('ملاحظات'),
+                ],
+              ),
+              ...yearExpenses.map(
                 (expense) => pdfLib.TableRow(
                   children: [
                     _buildPdfDataCell(expense['الشهر'].toString()),
-                    _buildPdfDataCell(expense['السنة'].toString()),
                     _buildPdfDataCell(
                       '${expense['المبلغ'].toStringAsFixed(2)} ريال',
                     ),
                     _buildPdfDataCell(expense['ملاحظات']?.toString() ?? '-'),
                   ],
                 ),
-              )
-              .toList(),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
+  //😀😀
   pdfLib.Widget _buildPdfHeaderCell(String text) {
     return pdfLib.Container(
       padding: const pdfLib.EdgeInsets.all(5),
@@ -1259,6 +309,7 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
 
       setState(() {
         expenses.clear();
+        docIds.clear(); // تنظيف الماب القديم
         for (var doc in querySnapshot.docs) {
           final expense = doc.data();
           expense['id'] = doc.id; // إضافة حقل الـ ID للتعامل معه لاحقًا
@@ -1281,57 +332,19 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
     }
   }
 
-  // Future<void> _deleteExpense(int index) async {
-  //   try {
-  //     final expense = expenses[index];
-  //     final docId = docIds.keys.firstWhere(
-  //       (id) => docIds[id] == expense['id'],
-  //       orElse: () => '',
-  //     );
-
-  //     if (docId.isEmpty) {
-  //       throw Exception('معرف المستند غير موجود');
-  //     }
-
-  //     await _firestore.collection('Salary_screen').doc(docId).delete();
-
-  //     setState(() {
-  //       expenses.removeAt(index);
-  //       docIds.remove(docId);
-  //     });
-
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       const SnackBar(
-  //         content: Text('تم حذف الراتب بنجاح'),
-  //         backgroundColor: Colors.green,
-  //       ),
-  //     );
-  //   } catch (e) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(
-  //         content: Text('❌ فشل في الحذف: ${e.toString()}'),
-  //         backgroundColor: Colors.red,
-  //       ),
-  //     );
-  //     debugPrint('Error deleting expense: $e');
-  //   }
-  // }
-  Future<void> _deleteExpense(int originalIndex) async {
+  Future<void> _deleteExpense(int index) async {
     try {
-      final expense = expenses[originalIndex];
-      final docId = docIds.keys.firstWhere(
-        (id) => docIds[id] == expense['id'],
-        orElse: () => '',
-      );
+      final expense = expenses[index];
+      final docId = expense['id']; // استخدام المعرف مباشرة من expense
 
-      if (docId.isEmpty) {
+      if (docId == null || docId.isEmpty) {
         throw Exception('معرف المستند غير موجود');
       }
 
       await _firestore.collection('Salary_screen').doc(docId).delete();
 
       setState(() {
-        expenses.removeAt(originalIndex);
+        expenses.removeAt(index);
         docIds.remove(docId);
       });
 
@@ -1351,168 +364,11 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
       debugPrint('Error deleting expense: $e');
     }
   }
-  // void _editExpense(int index) {
-  //   final expense = expenses[index];
-  //   int selectedMonth = expense['الشهر'];
-  //   TextEditingController yearController = TextEditingController(
-  //     text: expense['السنة'].toString(),
-  //   );
-  //   TextEditingController amountController = TextEditingController(
-  //     text: expense['المبلغ'].toString(),
-  //   );
-  //   TextEditingController notesController = TextEditingController(
-  //     text: expense['ملاحظات']?.toString() ?? '',
-  //   );
-  //   String? yearError;
 
-  //   showDialog(
-  //     context: context,
-  //     builder: (context) {
-  //       return StatefulBuilder(
-  //         builder: (dialogContext, dialogSetState) {
-  //           return AlertDialog(
-  //             title: Text('تعديل الراتب'),
-  //             content: SingleChildScrollView(
-  //               child: Column(
-  //                 mainAxisSize: MainAxisSize.min,
-  //                 children: [
-  //                   DropdownButtonFormField<int>(
-  //                     value: selectedMonth,
-  //                     items: List.generate(12, (index) {
-  //                       return DropdownMenuItem(
-  //                         value: index + 1,
-  //                         child: Text('${index + 1}'),
-  //                       );
-  //                     }),
-  //                     onChanged: (value) {
-  //                       if (value != null) selectedMonth = value;
-  //                     },
-  //                     decoration: InputDecoration(
-  //                       labelText: 'اختر الشهر (رقم)',
-  //                     ),
-  //                   ),
-  //                   SizedBox(height: 10),
-  //                   TextField(
-  //                     controller: yearController,
-  //                     decoration: InputDecoration(
-  //                       labelText: 'السنة',
-  //                       errorText: yearError,
-  //                       border: OutlineInputBorder(
-  //                         borderRadius: BorderRadius.circular(10),
-  //                       ),
-  //                     ),
-  //                     keyboardType: TextInputType.number,
-  //                     onChanged: (value) {
-  //                       if (value.isNotEmpty) {
-  //                         dialogSetState(() => yearError = null);
-  //                       }
-  //                     },
-  //                   ),
-  //                   SizedBox(height: 10),
-  //                   TextField(
-  //                     controller: amountController,
-  //                     decoration: InputDecoration(
-  //                       labelText: 'المبلغ',
-  //                       border: OutlineInputBorder(
-  //                         borderRadius: BorderRadius.circular(10),
-  //                       ),
-  //                     ),
-  //                     keyboardType: TextInputType.numberWithOptions(
-  //                       decimal: true,
-  //                     ),
-  //                   ),
-  //                   SizedBox(height: 10),
-  //                   TextField(
-  //                     controller: notesController,
-  //                     decoration: InputDecoration(
-  //                       labelText: 'ملاحظات (اختياري)',
-  //                       border: OutlineInputBorder(
-  //                         borderRadius: BorderRadius.circular(10),
-  //                       ),
-  //                     ),
-  //                     maxLines: 2,
-  //                   ),
-  //                 ],
-  //               ),
-  //             ),
-  //             actions: [
-  //               TextButton(
-  //                 onPressed: () => Navigator.pop(dialogContext),
-  //                 child: Text('إلغاء'),
-  //               ),
-  //               ElevatedButton(
-  //                 onPressed: () async {
-  //                   if (yearController.text.isEmpty) {
-  //                     dialogSetState(() => yearError = 'يجب إدخال السنة');
-  //                     return;
-  //                   }
-
-  //                   final year = int.tryParse(yearController.text);
-  //                   if (year == null) {
-  //                     dialogSetState(() => yearError = 'يجب إدخال رقم صحيح');
-  //                     return;
-  //                   }
-
-  //                   if (year < 1400 || year > 2200) {
-  //                     dialogSetState(
-  //                       () => yearError = 'السنة يجب أن تكون بين 1400 و2200',
-  //                     );
-  //                     return;
-  //                   }
-
-  //                   if (amountController.text.isEmpty) {
-  //                     return;
-  //                   }
-
-  //                   final updatedExpense = {
-  //                     'المسلسل': expense['المسلسل'],
-  //                     'الشهر': selectedMonth,
-  //                     'السنة': year,
-  //                     'المبلغ': double.parse(amountController.text),
-  //                     'ملاحظات': notesController.text,
-  //                     'timestamp': FieldValue.serverTimestamp(),
-  //                   };
-
-  //                   try {
-  //                     final docId = docIds.keys.firstWhere(
-  //                       (id) => docIds[id] == expense['id'],
-  //                       orElse: () => '',
-  //                     );
-
-  //                     if (docId.isEmpty) {
-  //                       throw Exception('معرف المستند غير موجود');
-  //                     }
-
-  //                     await _firestore
-  //                         .collection('Salary_screen')
-  //                         .doc(docId)
-  //                         .update(updatedExpense);
-
-  //                     setState(() {
-  //                       expenses[index] = updatedExpense;
-  //                     });
-
-  //                     Navigator.pop(dialogContext);
-  //                     ScaffoldMessenger.of(context).showSnackBar(
-  //                       SnackBar(content: Text('تم تعديل الراتب بنجاح')),
-  //                     );
-  //                   } catch (e) {
-  //                     ScaffoldMessenger.of(context).showSnackBar(
-  //                       SnackBar(content: Text('حدث خطأ أثناء التعديل: $e')),
-  //                     );
-  //                   }
-  //                 },
-  //                 child: Text('حفظ التعديلات'),
-  //               ),
-  //             ],
-  //           );
-  //         },
-  //       );
-  //     },
-  //   );
-  // }
   void _editExpense(int originalIndex) {
     final expense = expenses[originalIndex];
+    final docId = expense['id']; // الحصول على ID المستند مباشرة من expense
+
     int selectedMonth = expense['الشهر'];
     TextEditingController yearController = TextEditingController(
       text: expense['السنة'].toString(),
@@ -1634,13 +490,15 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                     };
 
                     try {
-                      final docId = docIds.keys.firstWhere(
-                        (id) => docIds[id] == expense['id'],
-                        orElse: () => '',
-                      );
+                      // التحقق من وجود المستند أولاً
+                      final docSnapshot =
+                          await _firestore
+                              .collection('Salary_screen')
+                              .doc(docId)
+                              .get();
 
-                      if (docId.isEmpty) {
-                        throw Exception('معرف المستند غير موجود');
+                      if (!docSnapshot.exists) {
+                        throw Exception('المستند غير موجود في قاعدة البيانات');
                       }
 
                       await _firestore
@@ -1660,6 +518,7 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('حدث خطأ أثناء التعديل: $e')),
                       );
+                      debugPrint('Error updating expense: $e');
                     }
                   },
                   child: Text('حفظ التعديلات'),
@@ -1720,27 +579,94 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
   }
 
   Future<void> _saveAllExpenses() async {
+    // إضافة حالة تحميل
+    setState(() => _isGeneratingPdf = true);
+
     try {
-      final batch = _firestore.batch();
-      final oldExpenses = await _firestore.collection('Salary_screen').get();
-      for (var doc in oldExpenses.docs) {
-        batch.delete(doc.reference);
+      // جلب جميع المصروفات الموجودة في قاعدة البيانات
+      final existingExpenses =
+          await _firestore.collection('Salary_screen').get();
+
+      // إنشاء خريطة لتسهيل البحث عن المصروفات الموجودة
+      final Map<String, DocumentSnapshot> existingExpensesMap = {};
+      for (var doc in existingExpenses.docs) {
+        existingExpensesMap[doc.id] = doc;
       }
-      await batch.commit();
+
+      // استخدام Batch للعمليات الجماعية
+      final batch = _firestore.batch();
+      List<Map<String, dynamic>> updatedExpenses = [];
 
       for (var expense in expenses) {
-        await _firestore.collection('Salary_screen').add(expense);
+        if (expense['id'] == null ||
+            !existingExpensesMap.containsKey(expense['id'])) {
+          // إذا كانت المصروفات جديدة (ليس لها id أو غير موجودة في قاعدة البيانات)
+          final docRef = _firestore.collection('Salary_screen').doc();
+          final newExpense = {...expense, 'id': docRef.id};
+          batch.set(docRef, newExpense);
+          updatedExpenses.add(newExpense);
+        } else {
+          // إذا كانت المصروفات موجودة بالفعل، نقوم بالتحديث فقط إذا كانت هناك تغييرات
+          final existingDoc = existingExpensesMap[expense['id']]!;
+          if (_hasChanges(
+            existingDoc.data() as Map<String, dynamic>,
+            expense,
+          )) {
+            batch.update(
+              _firestore.collection('Salary_screen').doc(expense['id']),
+              expense,
+            );
+            updatedExpenses.add(expense);
+          } else {
+            updatedExpenses.add(expense); // احتفظ بالمصروفات كما هي
+          }
+        }
       }
 
+      // تنفيذ جميع العمليات دفعة واحدة
+      await batch.commit();
+
+      // تحديث الحالة المحلية بالمصروفات المحدثة
+      setState(() {
+        expenses.clear();
+        expenses.addAll(updatedExpenses);
+        docIds.clear();
+        for (var exp in expenses) {
+          docIds[exp['id']] = exp['id'];
+        }
+      });
+
       _showSuccessDialog();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('تم حفظ جميع المصروفات بنجاح')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم حفظ جميع التغييرات بنجاح'),
+          backgroundColor: Colors.green,
+        ),
+      );
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('حدث خطأ أثناء الحفظ: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('حدث خطأ أثناء الحفظ: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      debugPrint('Error saving expenses: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isGeneratingPdf = false);
+      }
     }
+  }
+
+  // دالة مساعدة للتحقق من وجود تغييرات
+  bool _hasChanges(
+    Map<String, dynamic> existing,
+    Map<String, dynamic> updated,
+  ) {
+    return existing['الشهر'] != updated['الشهر'] ||
+        existing['السنة'] != updated['السنة'] ||
+        existing['المبلغ'] != updated['المبلغ'] ||
+        existing['ملاحظات'] != updated['ملاحظات'];
   }
 
   void _addNewExpense() {
@@ -1883,34 +809,6 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
     );
   }
 
-  // Future<void> _confirmDelete(BuildContext context, int index) async {
-  //   final expense = expenses[index];
-
-  //   showDialog(
-  //     context: context,
-  //     builder:
-  //         (context) => AlertDialog(
-  //           title: const Text('تأكيد الحذف'),
-  //           content: Text(
-  //             'هل أنت متأكد من حذف راتب شهر ${expense['الشهر']} سنة ${expense['السنة']}؟',
-  //           ),
-  //           actions: [
-  //             TextButton(
-  //               onPressed: () => Navigator.pop(context),
-  //               child: const Text('إلغاء'),
-  //             ),
-  //             ElevatedButton(
-  //               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-  //               onPressed: () async {
-  //                 Navigator.pop(context);
-  //                 await _deleteExpense(index);
-  //               },
-  //               child: const Text('حذف', style: TextStyle(color: Colors.white)),
-  //             ),
-  //           ],
-  //         ),
-  //   );
-  // }
   Future<void> _confirmDelete(BuildContext context, int originalIndex) async {
     final expense = expenses[originalIndex];
 
@@ -1939,206 +837,7 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
           ),
     );
   }
-  // Widget _buildExpensesTable() {
-  //   List<Map<String, dynamic>> displayedExpenses = _getSortedExpenses();
 
-  //   if (searchQuery.isNotEmpty) {
-  //     displayedExpenses =
-  //         displayedExpenses
-  //             .where(
-  //               (expense) => expense['السنة'].toString().contains(searchQuery),
-  //             )
-  //             .toList();
-  //   }
-
-  //   return displayedExpenses.isEmpty
-  //       ? Container(
-  //         width: MediaQuery.of(context).size.width,
-  //         height: 100,
-  //         child: Center(
-  //           child: Text(
-  //             'لا توجد اى رواتب مضافة',
-  //             style: TextStyle(fontSize: 16),
-  //           ),
-  //         ),
-  //       )
-  //       : Card(
-  //         elevation: 4,
-  //         shape: RoundedRectangleBorder(
-  //           borderRadius: BorderRadius.circular(12),
-  //         ),
-  //         child: Padding(
-  //           padding: const EdgeInsets.all(10.0),
-  //           child: SingleChildScrollView(
-  //             scrollDirection: Axis.horizontal,
-  //             child: Container(
-  //               width: MediaQuery.of(context).size.width * 0.95,
-  //               child: DataTable(
-  //                 border: TableBorder.all(color: Colors.grey, width: 1.5),
-  //                 headingRowColor: MaterialStateColor.resolveWith(
-  //                   (states) => Colors.blue.shade100,
-  //                 ),
-  //                 columns: [
-  //                   DataColumn(
-  //                     label: Expanded(
-  //                       child: Center(
-  //                         child: Text(
-  //                           'الشهر',
-  //                           style: TextStyle(
-  //                             fontSize: 18,
-  //                             color: Colors.black,
-  //                             fontWeight: FontWeight.bold,
-  //                           ),
-  //                         ),
-  //                       ),
-  //                     ),
-  //                   ),
-  //                   DataColumn(
-  //                     label: Expanded(
-  //                       child: Center(
-  //                         child: Text(
-  //                           'العام',
-  //                           style: TextStyle(
-  //                             fontSize: 18,
-  //                             color: Colors.black,
-  //                             fontWeight: FontWeight.bold,
-  //                           ),
-  //                         ),
-  //                       ),
-  //                     ),
-  //                   ),
-  //                   DataColumn(
-  //                     label: Expanded(
-  //                       child: Center(
-  //                         child: Text(
-  //                           'المبلغ',
-  //                           style: TextStyle(
-  //                             fontSize: 18,
-  //                             color: Colors.black,
-  //                             fontWeight: FontWeight.bold,
-  //                           ),
-  //                         ),
-  //                       ),
-  //                     ),
-  //                   ),
-  //                   DataColumn(
-  //                     label: Expanded(
-  //                       child: Center(
-  //                         child: Text(
-  //                           'ملاحظات',
-  //                           style: TextStyle(
-  //                             fontSize: 18,
-  //                             color: Colors.black,
-  //                             fontWeight: FontWeight.bold,
-  //                           ),
-  //                         ),
-  //                       ),
-  //                     ),
-  //                   ),
-  //                   DataColumn(
-  //                     label: Expanded(
-  //                       child: Center(
-  //                         child: Text(
-  //                           'التحكم',
-  //                           style: TextStyle(
-  //                             fontSize: 18,
-  //                             color: Colors.black,
-  //                             fontWeight: FontWeight.bold,
-  //                           ),
-  //                         ),
-  //                       ),
-  //                     ),
-  //                   ),
-  //                 ],
-  //                 rows:
-  //                     displayedExpenses.map((expense) {
-  //                       return DataRow(
-  //                         cells: [
-  //                           DataCell(
-  //                             Center(
-  //                               child: Text(
-  //                                 expense['الشهر'].toString(),
-  //                                 style: TextStyle(
-  //                                   fontSize: 18,
-  //                                   color: Colors.black,
-  //                                   fontWeight: FontWeight.bold,
-  //                                 ),
-  //                               ),
-  //                             ),
-  //                           ),
-  //                           DataCell(
-  //                             Center(
-  //                               child: Text(
-  //                                 expense['السنة'].toString(),
-  //                                 style: TextStyle(
-  //                                   fontSize: 18,
-  //                                   color: Colors.black,
-  //                                   fontWeight: FontWeight.bold,
-  //                                 ),
-  //                               ),
-  //                             ),
-  //                           ),
-  //                           DataCell(
-  //                             Center(
-  //                               child: Text(
-  //                                 formatNumber(expense['المبلغ']),
-  //                                 style: TextStyle(
-  //                                   fontSize: 18,
-  //                                   color: Colors.black,
-  //                                   fontWeight: FontWeight.bold,
-  //                                 ),
-  //                               ),
-  //                             ),
-  //                           ),
-  //                           DataCell(
-  //                             Center(
-  //                               child: Text(
-  //                                 expense['ملاحظات']?.toString() ?? '-',
-  //                                 style: TextStyle(
-  //                                   fontSize: 20,
-  //                                   fontWeight: FontWeight.bold,
-  //                                   color:
-  //                                       expense['ملاحظات']
-  //                                                   ?.toString()
-  //                                                   .isNotEmpty ==
-  //                                               true
-  //                                           ? Colors.blue.shade900
-  //                                           : Colors.grey,
-  //                                 ),
-  //                               ),
-  //                             ),
-  //                           ),
-  //                           DataCell(
-  //                             Row(
-  //                               mainAxisAlignment: MainAxisAlignment.center,
-  //                               children: [
-  //                                 IconButton(
-  //                                   icon: Icon(Icons.edit, color: Colors.blue),
-  //                                   onPressed:
-  //                                       () => _editExpense(
-  //                                         displayedExpenses.indexOf(expense),
-  //                                       ),
-  //                                 ),
-  //                                 IconButton(
-  //                                   icon: Icon(Icons.delete, color: Colors.red),
-  //                                   onPressed:
-  //                                       () => _confirmDelete(
-  //                                         context,
-  //                                         displayedExpenses.indexOf(expense),
-  //                                       ),
-  //                                 ),
-  //                               ],
-  //                             ),
-  //                           ),
-  //                         ],
-  //                       );
-  //                     }).toList(),
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //       );
-  // }
   Widget _buildExpensesTable() {
     List<Map<String, dynamic>> displayedExpenses = _getSortedExpenses();
 
@@ -2158,23 +857,22 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
           child: Center(
             child: Text(
               'لا توجد اى رواتب مضافة',
-              style: TextStyle(fontSize: 16),
+              style: TextStyle(fontSize: 14, fontFamily: 'Amiri'),
             ),
           ),
         )
-        : Card(
-          elevation: 4,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(10.0),
-            child: SingleChildScrollView(
+        : Column(
+          children: [
+            // عناوين الأعمدة الثابتة
+            SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Container(
                 width: MediaQuery.of(context).size.width * 0.95,
                 child: DataTable(
-                  border: TableBorder.all(color: Colors.grey, width: 1.5),
+                  headingRowHeight: 50,
+                  dataRowHeight: 0,
+                  dividerThickness: 0,
+                  // border: TableBorder.all(color: Colors.grey, width: 1.5),
                   headingRowColor: MaterialStateColor.resolveWith(
                     (states) => Colors.blue.shade100,
                   ),
@@ -2185,7 +883,8 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                           child: Text(
                             'الشهر',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 15,
+                              fontFamily: 'Amiri',
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2199,7 +898,8 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                           child: Text(
                             'العام',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 15,
+                              fontFamily: 'Amiri',
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2213,7 +913,8 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                           child: Text(
                             'المبلغ',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 15,
+                              fontFamily: 'Amiri',
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2227,7 +928,8 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                           child: Text(
                             'ملاحظات',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 15,
+                              fontFamily: 'Amiri',
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2241,7 +943,8 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                           child: Text(
                             'التحكم',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: 15,
+                              fontFamily: 'Amiri',
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                             ),
@@ -2250,95 +953,129 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
                       ),
                     ),
                   ],
-                  rows:
-                      displayedExpenses.map((expense) {
-                        // الحصول على الفهرس الحقيقي في القائمة الأصلية
-                        final originalIndex = expenses.indexWhere(
-                          (e) => e['id'] == expense['id'],
-                        );
-                        return DataRow(
-                          cells: [
-                            DataCell(
-                              Center(
-                                child: Text(
-                                  expense['الشهر'].toString(),
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              Center(
-                                child: Text(
-                                  expense['السنة'].toString(),
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              Center(
-                                child: Text(
-                                  formatNumber(expense['المبلغ']),
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              Center(
-                                child: Text(
-                                  expense['ملاحظات']?.toString() ?? '-',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        expense['ملاحظات']
-                                                    ?.toString()
-                                                    .isNotEmpty ==
-                                                true
-                                            ? Colors.blue.shade900
-                                            : Colors.grey,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  IconButton(
-                                    icon: Icon(Icons.edit, color: Colors.blue),
-                                    onPressed:
-                                        () => _editExpense(originalIndex),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(Icons.delete, color: Colors.red),
-                                    onPressed:
-                                        () => _confirmDelete(
-                                          context,
-                                          originalIndex,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        );
-                      }).toList(),
+                  rows: [],
                 ),
               ),
             ),
-          ),
+
+            // بيانات الجدول مع إمكانية التمرير
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.vertical,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Container(
+                    width: MediaQuery.of(context).size.width * 0.95,
+                    child: DataTable(
+                      border: TableBorder.all(color: Colors.grey, width: 1.5),
+                      headingRowHeight: 0,
+                      columns: [
+                        DataColumn(label: Container()),
+                        DataColumn(label: Container()),
+                        DataColumn(label: Container()),
+                        DataColumn(label: Container()),
+                        DataColumn(label: Container()),
+                      ],
+                      rows:
+                          displayedExpenses.map((expense) {
+                            final originalIndex = expenses.indexWhere(
+                              (e) => e['id'] == expense['id'],
+                            );
+                            return DataRow(
+                              cells: [
+                                DataCell(
+                                  Center(
+                                    child: Text(
+                                      expense['الشهر'].toString(),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontFamily: 'Amiri',
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Center(
+                                    child: Text(
+                                      expense['السنة'].toString(),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontFamily: 'Amiri',
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Center(
+                                    child: Text(
+                                      formatNumber(expense['المبلغ']),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontFamily: 'Amiri',
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Center(
+                                    child: Text(
+                                      expense['ملاحظات']?.toString() ?? '-',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontFamily: 'Amiri',
+                                        fontWeight: FontWeight.bold,
+                                        color:
+                                            expense['ملاحظات']
+                                                        ?.toString()
+                                                        .isNotEmpty ==
+                                                    true
+                                                ? Colors.blue.shade900
+                                                : Colors.grey,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      IconButton(
+                                        icon: Icon(
+                                          Icons.edit,
+                                          color: Colors.blue,
+                                        ),
+                                        onPressed:
+                                            () => _editExpense(originalIndex),
+                                      ),
+                                      IconButton(
+                                        icon: Icon(
+                                          Icons.delete,
+                                          color: Colors.red,
+                                        ),
+                                        onPressed:
+                                            () => _confirmDelete(
+                                              context,
+                                              originalIndex,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
   }
 
@@ -2347,13 +1084,14 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(icon, color: Colors.blue.shade800),
-        SizedBox(width: 8),
+        SizedBox(width: 4),
         Expanded(
           child: Center(
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 30,
+                fontSize: 16,
+                fontFamily: 'Amiri',
                 fontWeight: FontWeight.w900,
                 color: Colors.purple.shade900,
               ),
@@ -2391,11 +1129,19 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
       color: Colors.yellow.shade50,
       child: ListTile(
         leading: Icon(Icons.attach_money, color: Colors.red.shade700),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         trailing: Text(
           '${formatNumber(amount)} ريال',
           style: TextStyle(
-            fontSize: 22,
+            fontSize: 14,
+            fontFamily: 'Amiri',
             fontWeight: FontWeight.bold,
             color: Colors.red.shade700,
           ),
@@ -2409,83 +1155,178 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
         data.entries.toList()
           ..sort((a, b) => int.parse(a.key).compareTo(int.parse(b.key)));
 
+    // تحديد عرض الأعمدة الثابتة
+    const columnWidths = {
+      0: FixedColumnWidth(120), // عمود العام
+      1: FixedColumnWidth(180), // عمود الإجمالي
+    };
+
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: const EdgeInsets.all(10.0),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Container(
-            width: MediaQuery.of(context).size.width * 0.90,
-            child: DataTable(
-              border: TableBorder.all(color: Colors.grey, width: 1.5),
-              headingRowColor: MaterialStateColor.resolveWith(
-                (states) => Colors.red.shade100,
-              ),
-              columns: [
-                DataColumn(
-                  label: Expanded(
-                    child: Center(
-                      child: Text(
-                        'العام',
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
+        padding: const EdgeInsets.all(4.0),
+        child: Column(
+          children: [
+            // عناوين الأعمدة الثابتة
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Container(
+                width: MediaQuery.of(context).size.width * 0.90,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey, width: 1.5),
                 ),
-                DataColumn(
-                  label: Expanded(
-                    child: Center(
-                      child: Text(
-                        'إجمالي الراواتب',
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                child: DataTable(
+                  headingRowHeight: 50,
+                  dataRowHeight: 0,
+                  horizontalMargin: 0,
+                  columnSpacing: 0,
+                  dividerThickness: 1.5,
+                  border: TableBorder(
+                    horizontalInside: BorderSide(
+                      color: Colors.grey,
+                      width: 1.5,
                     ),
+                    verticalInside: BorderSide(color: Colors.grey, width: 1.5),
+                    top: BorderSide(color: Colors.grey, width: 1.5),
+                    bottom: BorderSide(color: Colors.grey, width: 1.5),
+                    left: BorderSide(color: Colors.grey, width: 1.5),
+                    right: BorderSide(color: Colors.grey, width: 1.5),
                   ),
-                ),
-              ],
-              rows:
-                  sortedEntries.map((entry) {
-                    return DataRow(
-                      cells: [
-                        DataCell(
-                          Center(
-                            child: Text(
-                              entry.key,
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                                fontWeight: FontWeight.bold,
-                              ),
+                  headingRowColor: MaterialStateColor.resolveWith(
+                    (states) => Colors.red.shade100,
+                  ),
+                  columns: [
+                    DataColumn(
+                      label: Container(
+                        width: columnWidths[0]?.value, // التعديل هنا
+                        child: Center(
+                          child: Text(
+                            'العام',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontFamily: 'Amiri',
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
-                        DataCell(
-                          Center(
-                            child: Text(
-                              '${formatNumber(entry.value)} ريال',
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                                fontWeight: FontWeight.bold,
-                              ),
+                      ),
+                    ),
+                    DataColumn(
+                      label: Container(
+                        width: columnWidths[1]?.value, // التعديل هنا
+                        child: Center(
+                          child: Text(
+                            'إجمالي الرواتب',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontFamily: 'Amiri',
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
                             ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  rows: [],
+                ),
+              ),
+            ),
+
+            // بيانات الجدول مع إمكانية التمرير
+            Container(
+              height: 200, // ارتفاع ثابت للجزء القابل للتمرير
+              child: SingleChildScrollView(
+                scrollDirection: Axis.vertical,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Container(
+                    width: MediaQuery.of(context).size.width * 0.90,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey, width: 1.5),
+                    ),
+                    child: DataTable(
+                      headingRowHeight: 0,
+                      horizontalMargin: 0,
+                      columnSpacing: 0,
+                      dividerThickness: 1.5,
+                      border: TableBorder(
+                        horizontalInside: BorderSide(
+                          color: Colors.grey,
+                          width: 1.5,
+                        ),
+                        verticalInside: BorderSide(
+                          color: Colors.grey,
+                          width: 1.5,
+                        ),
+                        top: BorderSide(color: Colors.grey, width: 1.5),
+                        bottom: BorderSide(color: Colors.grey, width: 1.5),
+                        left: BorderSide(color: Colors.grey, width: 1.5),
+                        right: BorderSide(color: Colors.grey, width: 1.5),
+                      ),
+                      columns: [
+                        DataColumn(
+                          label: Container(
+                            width: columnWidths[0]?.value, // التعديل هنا
+                            child: Container(),
+                          ),
+                        ),
+                        DataColumn(
+                          label: Container(
+                            width: columnWidths[1]?.value, // التعديل هنا
+                            child: Container(),
                           ),
                         ),
                       ],
-                    );
-                  }).toList(),
+                      rows:
+                          sortedEntries.map((entry) {
+                            return DataRow(
+                              cells: [
+                                DataCell(
+                                  Container(
+                                    width:
+                                        columnWidths[0]?.value, // التعديل هنا
+                                    child: Center(
+                                      child: Text(
+                                        entry.key,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontFamily: 'Amiri',
+                                          color: Colors.black,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  Container(
+                                    width:
+                                        columnWidths[1]?.value, // التعديل هنا
+                                    child: Center(
+                                      child: Text(
+                                        '${formatNumber(entry.value)} ريال',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontFamily: 'Amiri',
+                                          color: Colors.black,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }).toList(),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -2508,7 +1349,8 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
         title: Text(
           'الراتب الشهرى',
           style: TextStyle(
-            color: Colors.white,
+            color: Colors.yellow,
+            fontFamily: 'Amiri',
             fontWeight: FontWeight.bold,
             fontSize: 30,
           ),
@@ -2519,65 +1361,72 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
       ),
       drawer: DrawerMenu(),
       body: Padding(
-        padding: EdgeInsets.all(12.0),
+        padding: EdgeInsets.all(4.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildSummaryCard('إجمالي الراتب الشهرى', totalExpenses),
-            SizedBox(height: 10),
-            _buildSearchField(),
-            SizedBox(height: 10),
-            _buildTitle('الراتب الشهرى', Icons.list),
-            SizedBox(height: 10),
+            SizedBox(height: 5),
 
-            // جدول المصروفات
+            _buildTitle('الراتب الشهرى', Icons.list),
+            SizedBox(height: 5),
+
+            // جدول المصروفات مع عناوين ثابتة
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.vertical,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: _buildExpensesTable(),
-                ),
+              child: Column(
+                children: [
+                  // عناوين الأعمدة ستأتي من _buildExpensesTable()
+                  Expanded(child: _buildExpensesTable()),
+                ],
               ),
             ),
 
-            SizedBox(height: 8),
+            SizedBox(height: 4),
+            _buildTitle('الإجمالى السنوى', Icons.list),
+            SizedBox(height: 5),
 
             // قسم الإجماليات السنوية
+            // Container(
+            //   height: 200,
+            //   child: SingleChildScrollView(
+            //     child: Column(
+            //       children: [
+            //         _buildSummaryTable('إجمالي الراتب السنوى', yearlyTotals),
+            //       ],
+            //     ),
+            //   ),
+            // ),
             Container(
-              height: 250,
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildSummaryTable('إجمالي الراتب السنوى', yearlyTotals),
-                  ],
-                ),
-              ),
+              // شيل الارتفاع اللي بيخنقه
+              child: _buildSummaryTable('إجمالي الراتب السنوى', yearlyTotals),
             ),
           ],
         ),
       ),
-      floatingActionButton: Row(
+      floatingActionButton: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          SizedBox(width: 10),
+          SizedBox(height: 5),
           FloatingActionButton(
+            mini: true,
             heroTag: 'pdf_button',
             backgroundColor: Colors.red,
             onPressed: generateHouseExpensesPDF,
             tooltip: 'انشاء ملف pdf',
             child: Icon(Icons.picture_as_pdf, color: Colors.white),
           ),
-          SizedBox(width: 10),
+          SizedBox(height: 5),
           FloatingActionButton(
+            mini: true,
             heroTag: 'save_button',
             backgroundColor: Colors.green,
             onPressed: _saveAllExpenses,
             tooltip: 'حفظ الراتب',
             child: Icon(Icons.save, color: Colors.white),
           ),
-          SizedBox(width: 10),
+          SizedBox(height: 5),
           FloatingActionButton(
+            mini: true,
             heroTag: 'add_button',
             backgroundColor: Colors.blue.shade800,
             onPressed: _addNewExpense,

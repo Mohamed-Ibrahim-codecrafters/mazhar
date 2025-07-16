@@ -1,69 +1,3 @@
-// import 'package:flutter/material.dart';
-
-// class Grace_show extends StatelessWidget {
-//   final String customerId;
-//   final Map<String, dynamic> carDetails;
-//   final VoidCallback moveToExpired;
-
-//   const Grace_show({
-//     super.key,
-//     required this.customerId,
-//     required this.carDetails,
-//     required this.moveToExpired,
-//   });
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: AppBar(title: const Text('تفاصيل السيارة والكمبيالة')),
-//       body: SingleChildScrollView(
-//         padding: const EdgeInsets.all(16.0),
-//         child: Column(
-//           children: [
-//             ...carDetails.entries.map((entry) {
-//               return Padding(
-//                 padding: const EdgeInsets.symmetric(vertical: 8.0),
-//                 child: Row(
-//                   children: [
-//                     Expanded(
-//                       child: Text(
-//                         entry.key,
-//                         style: const TextStyle(fontWeight: FontWeight.bold),
-//                       ),
-//                     ),
-//                     Expanded(
-//                       child: Text(
-//                         _formatNumber(entry.value),
-//                         textAlign: TextAlign.end,
-//                       ),
-//                     ),
-//                   ],
-//                 ),
-//               );
-//             }).toList(),
-//             Padding(
-//               padding: const EdgeInsets.only(top: 20.0),
-//               child: ElevatedButton(
-//                 onPressed: moveToExpired,
-//                 style: ElevatedButton.styleFrom(
-//                   backgroundColor: Colors.red,
-//                   foregroundColor: Colors.white,
-//                   minimumSize: const Size(double.infinity, 50),
-//                 ),
-//                 child: const Text("نقل إلى الأقساط المنتهية"),
-//               ),
-//             ),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-
-//   String _formatNumber(dynamic value) {
-//     return value is num ? value.toStringAsFixed(2) : value.toString();
-//   }
-// }
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
@@ -169,14 +103,10 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
       });
 
       Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => ExpiredGrceCustomer()),
-          );
-        }
+        if (mounted) Navigator.of(context, rootNavigator: true).pop();
       });
     } catch (e) {
+      print('حدث خطأ أثناء الحفظ: $e');
       setState(() => isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("❌ حدث خطأ أثناء حفظ التعديلات: $e")),
@@ -194,7 +124,14 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('تفاصيل المهلة'),
+        title: const Text(
+          'تفاصيل المهلة',
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontSize: 30,
+            color: Colors.yellow,
+          ),
+        ),
         backgroundColor: Colors.blue.shade800,
         foregroundColor: Colors.white,
         actions: [
@@ -248,7 +185,10 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
                       ),
                       child: Text(
                         isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات',
-                        style: const TextStyle(fontSize: 18),
+                        style: const TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ),
@@ -292,7 +232,8 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
                     const Text(
                       'تم حفظ التعديلات بنجاح!',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontFamily: 'Amiri',
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: Colors.green,
                       ),
@@ -300,8 +241,8 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'جاري التوجيه إلى صفحة عملاء المهلة المنتهية...',
-                      style: TextStyle(fontSize: 16),
+                      'جاري التوجيه إلى صفحة العميل مرة اخرى...',
+                      style: TextStyle(fontFamily: 'Amiri', fontSize: 14),
                     ),
                   ],
                 ),
@@ -321,7 +262,11 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
             flex: 2,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontFamily: 'Amiri',
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           Expanded(
@@ -378,14 +323,31 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
     return rows;
   }
 
+  // أضف هذه الدالة داخل كلاس _GraceShowEditState
+  String formatNumber(dynamic value) {
+    try {
+      final number =
+          value is num ? value : double.tryParse(value.toString()) ?? 0;
+      return NumberFormat('#,###', 'ar').format(number);
+    } catch (e) {
+      return '0';
+    }
+  }
+
+  // عدل دالة _buildTableCell كما يلي:
   TableCell _buildTableCell(String text, {bool isHeader = false}) {
+    // تحقق إذا كانت القيمة رقمية
+    final isNumeric = double.tryParse(text) != null;
+    final displayText = isNumeric && !isHeader ? formatNumber(text) : text;
+
     return TableCell(
       child: Padding(
         padding: const EdgeInsets.all(10.0),
         child: Text(
-          text,
+          displayText,
           style: TextStyle(
-            fontSize: isHeader ? 20 : 22,
+            fontFamily: 'Amiri',
+            fontSize: isHeader ? 16 : 14,
             fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
             color: isHeader ? Colors.blue.shade800 : Colors.black,
           ),
@@ -393,21 +355,5 @@ class _GraceShowEditState extends State<EX_GraceShowEdit> {
         ),
       ),
     );
-  }
-
-  String formatNumber(dynamic value) {
-    final numberFormat = NumberFormat("#,##0.00", "en_US");
-
-    try {
-      if (value is num) {
-        return numberFormat.format(value);
-      } else if (value is String) {
-        double? parsedValue = double.tryParse(value);
-        return parsedValue != null ? numberFormat.format(parsedValue) : "0.00";
-      }
-      return "0.00";
-    } catch (e) {
-      return "0.00";
-    }
   }
 }

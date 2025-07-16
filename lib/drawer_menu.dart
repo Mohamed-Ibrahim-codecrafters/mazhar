@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:su_hesapey25/dashboard_screen.dart';
+import 'package:su_hesapey25/edit_login.dart';
+import 'package:su_hesapey25/homes/homes_splash.dart';
+import 'package:su_hesapey25/login.dart';
 import 'package:su_hesapey25/screens.dart/ExpiredInstallmentsCustomersScreen.dart';
 import 'package:su_hesapey25/screens.dart/Expired_grce_customer.dart';
 import 'package:su_hesapey25/screens.dart/available_cars_screen.dart';
@@ -27,7 +30,10 @@ class DrawerMenu extends StatelessWidget {
             DrawerHeader(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF1E3A8A), Color(0xFF475569)], // تدرج أنيق
+                  colors: [
+                    Color(0xFF1E3A8A),
+                    Color.fromARGB(255, 10, 23, 57),
+                  ], // تدرج أنيق
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -37,7 +43,7 @@ class DrawerMenu extends StatelessWidget {
                 children: [
                   // SizedBox(height: 5),
                   CircleAvatar(
-                    radius: 50,
+                    radius: 40,
                     backgroundColor: Colors.white,
                     backgroundImage: AssetImage('images/logo.jpg'),
                     onBackgroundImageError:
@@ -54,11 +60,12 @@ class DrawerMenu extends StatelessWidget {
                   ),
                   // SizedBox(height: 10),
                   Text(
-                    'معرض القرنى',
+                    'المزهر',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 22,
+                      fontSize: 25,
                       fontWeight: FontWeight.bold,
+                      fontFamily: 'Amiri', // خط مخصص
                     ),
                   ),
                 ],
@@ -136,9 +143,22 @@ class DrawerMenu extends StatelessWidget {
             SizedBox(height: 20),
             _buildDrawerItem(
               context,
-              'الرجوع لشاشة التحكم',
-              DashboardScreen(),
-              Icons.house,
+              'الإنتقال الى المزهر للعقارات',
+              HomesSplash(),
+              Icons.home_outlined,
+            ),
+            SizedBox(height: 20),
+            _buildDrawerItem(
+              context,
+              'تسجيل الخروج من التطبيق',
+              LoginScreen(),
+              Icons.logout,
+            ),
+            _buildDrawerItem(
+              context,
+              'تغيير كلمة المرور',
+              UpdatePasswordScreen(),
+              Icons.password,
             ),
           ],
         ),
@@ -154,9 +174,27 @@ class DrawerMenu extends StatelessWidget {
   ) {
     return ListTile(
       leading: Icon(icon, color: Colors.white), // أيقونة بيضاء لكل عنصر
-      title: Text(title, style: TextStyle(color: Colors.white, fontSize: 18)),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 16,
+          fontFamily: 'Amiri',
+        ),
+      ),
       onTap: () {
-        Navigator.push(context, MaterialPageRoute(builder: (context) => page));
+        if (title == 'تسجيل الخروج من التطبيق') {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (context) => page),
+            (route) => false, // يمسح كل ما قبله
+          );
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => page),
+          );
+        }
       },
       tileColor: Colors.transparent, // بدون خلفية للعناصر
       hoverColor: Colors.blue.shade900, // تأثير عند المرور

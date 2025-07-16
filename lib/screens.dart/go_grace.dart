@@ -12,7 +12,11 @@ class Go_grace extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'إدارة المهلة الجارية',
-          style: TextStyle(color: Colors.white, fontSize: 24),
+          style: TextStyle(
+            color: Colors.yellow,
+            fontSize: 30,
+            fontFamily: 'Amiri',
+          ),
         ),
         backgroundColor: Colors.blue.shade800,
         centerTitle: true,
@@ -49,7 +53,7 @@ class Go_grace extends StatelessWidget {
             _buildCard(
               context,
               title: 'الوارد من المهلة',
-              icon: Icons.list_alt,
+              icon: Icons.money,
               onTap: () {
                 Navigator.push(
                   context,
@@ -84,6 +88,7 @@ class Go_grace extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
+                    fontFamily: 'Amiri',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),

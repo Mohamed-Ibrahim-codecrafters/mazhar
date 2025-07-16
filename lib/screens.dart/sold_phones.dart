@@ -1,686 +1,3 @@
-// import 'package:flutter/material.dart';
-// import 'package:cloud_firestore/cloud_firestore.dart';
-// import 'package:su_hesapey25/screens.dart/go_sold.dart';
-
-// class SoldPhones extends StatefulWidget {
-//   const SoldPhones({super.key});
-
-//   @override
-//   _SoldCarsScreenState createState() => _SoldCarsScreenState();
-// }
-
-// class _SoldCarsScreenState extends State<SoldPhones> {
-//   List<Map<String, dynamic>> soldCars = [];
-//   bool isSaving = false;
-//   bool showSuccessDialog = false;
-//   int? editingIndex;
-//   List<String> docIds = [];
-//   final Map<String, TextEditingController> _controllers = {};
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _loadData();
-//   }
-
-//   @override
-//   void dispose() {
-//     _controllers.values.forEach((controller) => controller.dispose());
-//     super.dispose();
-//   }
-
-//   Future<void> _saveData() async {
-//     if (isSaving) return;
-
-//     setState(() {
-//       isSaving = true;
-//     });
-
-//     FirebaseFirestore firestore = FirebaseFirestore.instance;
-
-//     try {
-//       final querySnapshot = await firestore.collection("sold_phones").get();
-//       for (final doc in querySnapshot.docs) {
-//         await doc.reference.delete();
-//       }
-
-//       for (var i = 0; i < soldCars.length; i++) {
-//         if (i == soldCars.length - 1 && _isRowEmpty(soldCars[i])) {
-//           continue;
-//         }
-
-//         await firestore.collection("sold_phones").add({
-//           ...soldCars[i],
-//           "timestamp": FieldValue.serverTimestamp(),
-//         });
-//       }
-
-//       setState(() {
-//         showSuccessDialog = true;
-//         isSaving = false;
-//         editingIndex = null;
-//       });
-
-//       Future.delayed(const Duration(seconds: 1), () {
-//         if (mounted) {
-//           Navigator.pushReplacement(
-//             context,
-//             MaterialPageRoute(builder: (context) => Go_Sold()),
-//           );
-//         }
-//       });
-//     } catch (e) {
-//       setState(() {
-//         isSaving = false;
-//       });
-//       ScaffoldMessenger.of(context).showSnackBar(
-//         SnackBar(content: Text("❌ حدث خطأ أثناء حفظ البيانات: $e")),
-//       );
-//     }
-//   }
-
-//   bool _isRowEmpty(Map<String, dynamic> row) {
-//     return (row['النوع']?.toString() ?? '').isEmpty &&
-//         (row['المواصفات']?.toString() ?? '').isEmpty &&
-//         (row['ملاحظات']?.toString() ?? '').isEmpty &&
-//         (row['السعر']?.toString() ?? '').isEmpty &&
-//         (row['العدد']?.toString() ?? '').isEmpty &&
-//         (row['المالك']?.toString() ?? '').isEmpty;
-//   }
-
-//   bool _isRowBeingEdited(Map<String, dynamic> row) {
-//     return (row['النوع']?.toString() ?? '').isNotEmpty ||
-//         (row['المواصفات']?.toString() ?? '').isNotEmpty ||
-//         (row['ملاحظات']?.toString() ?? '').isNotEmpty ||
-//         (row['السعر']?.toString() ?? '').isNotEmpty ||
-//         (row['العدد']?.toString() ?? '').isNotEmpty ||
-//         (row['المالك']?.toString() ?? '').isNotEmpty;
-//   }
-
-//   void _loadData() async {
-//     FirebaseFirestore firestore = FirebaseFirestore.instance;
-
-//     try {
-//       QuerySnapshot querySnapshot =
-//           await firestore.collection("sold_phones").get();
-//       List<Map<String, dynamic>> loadedCars = [];
-//       docIds.clear();
-
-//       for (var doc in querySnapshot.docs) {
-//         loadedCars.add({
-//           'id': doc.id,
-//           'المسلسل': doc['المسلسل']?.toString() ?? '',
-//           'النوع': doc['نوع السيارة']?.toString() ?? '',
-//           'المواصفات': doc['المواصفات']?.toString() ?? '',
-//           'ملاحظات': doc['الموديل']?.toString() ?? '',
-//           'السعر': doc['السعر']?.toString() ?? '',
-//           'العدد': doc['العدد']?.toString() ?? '',
-//           'الإجمالي': doc['الإجمالي']?.toString() ?? '0',
-//           'المالك': doc['المالك']?.toString() ?? '',
-//         });
-//         docIds.add(doc.id);
-//       }
-
-//       loadedCars.sort((a, b) {
-//         int aSerial = int.tryParse(a['المسلسل'] ?? '0') ?? 0;
-//         int bSerial = int.tryParse(b['المسلسل'] ?? '0') ?? 0;
-//         return aSerial.compareTo(bSerial);
-//       });
-
-//       loadedCars.add({
-//         'id': null,
-//         'المسلسل': (loadedCars.length + 1).toString(),
-//         'النوع': '',
-//         'المواصفات': '',
-//         'ملاحظات': '',
-//         'السعر': '',
-//         'العدد': '',
-//         'الإجمالي': '0',
-//         'المالك': '',
-//       });
-
-//       setState(() {
-//         soldCars = loadedCars;
-//       });
-//     } catch (e) {
-//       ScaffoldMessenger.of(context).showSnackBar(
-//         SnackBar(content: Text("❌ حدث خطأ أثناء تحميل البيانات: $e")),
-//       );
-//     }
-//   }
-
-//   void _onCellChanged(int rowIndex, String key, String value) {
-//     setState(() {
-//       soldCars[rowIndex][key] = value;
-
-//       if (key == 'السعر' || key == 'العدد') {
-//         _updateTotal(rowIndex);
-//       }
-
-//       if (rowIndex == soldCars.length - 1 &&
-//           _isRowBeingEdited(soldCars[rowIndex])) {
-//         soldCars.add({
-//           'id': null,
-//           'المسلسل': (soldCars.length + 1).toString(),
-//           'النوع': '',
-//           'المواصفات': '',
-//           'ملاحظات': '',
-//           'السعر': '',
-//           'العدد': '',
-//           'الإجمالي': '0',
-//           'المالك': '',
-//         });
-//       }
-//     });
-//   }
-
-//   void _enableEditing(int index) {
-//     setState(() {
-//       editingIndex = index;
-//     });
-//   }
-
-//   void _cancelEditing() {
-//     setState(() {
-//       editingIndex = null;
-//     });
-//   }
-
-//   Future<void> _deleteRow(int index) async {
-//     if (soldCars[index]['id'] != null) {
-//       try {
-//         await FirebaseFirestore.instance
-//             .collection("sold_phones")
-//             .doc(soldCars[index]['id'])
-//             .delete();
-
-//         ScaffoldMessenger.of(
-//           context,
-//         ).showSnackBar(SnackBar(content: Text("تم حذف الصف بنجاح")));
-//       } catch (e) {
-//         ScaffoldMessenger.of(
-//           context,
-//         ).showSnackBar(SnackBar(content: Text("حدث خطأ أثناء الحذف: $e")));
-//         return;
-//       }
-//     }
-
-//     setState(() {
-//       soldCars.removeAt(index);
-
-//       for (int i = 0; i < soldCars.length; i++) {
-//         soldCars[i]['المسلسل'] = (i + 1).toString();
-//       }
-
-//       if (_isRowEmpty(soldCars.last)) return;
-
-//       soldCars.add({
-//         'id': null,
-//         'المسلسل': (soldCars.length + 1).toString(),
-//         'النوع': '',
-//         'المواصفات': '',
-//         'ملاحظات': '',
-//         'السعر': '',
-//         'العدد': '',
-//         'الإجمالي': '0',
-//         'المالك': '',
-//       });
-//     });
-//   }
-
-//   void _updateTotal(int rowIndex) {
-//     double price =
-//         double.tryParse(soldCars[rowIndex]['السعر']?.toString() ?? '0') ?? 0.0;
-//     int quantity =
-//         int.tryParse(soldCars[rowIndex]['العدد']?.toString() ?? '0') ?? 0;
-//     double total = price * quantity;
-//     setState(() {
-//       soldCars[rowIndex]['الإجمالي'] = total.toStringAsFixed(2);
-//     });
-//   }
-
-//   int _calculateTotalQuantity() {
-//     return soldCars.fold(0, (sum, row) {
-//       return sum + (int.tryParse(row['العدد']?.toString() ?? '0') ?? 0);
-//     });
-//   }
-
-//   double _calculateTotalValue() {
-//     return soldCars.fold(0.0, (sum, row) {
-//       return sum + (double.tryParse(row['السعر']?.toString() ?? '0') ?? 0.0);
-//     });
-//   }
-
-//   double _calculateGrandTotal() {
-//     return soldCars.fold(0.0, (sum, row) {
-//       return sum + (double.tryParse(row['الإجمالي']?.toString() ?? '0') ?? 0.0);
-//     });
-//   }
-
-//   void _confirmDelete(int index) {
-//     showDialog(
-//       context: context,
-//       builder:
-//           (context) => AlertDialog(
-//             title: Text("تأكيد الحذف"),
-//             content: Text(
-//               "هل أنت متأكد أنك تريد حذف هذا الصف؟",
-//               style: TextStyle(fontSize: 20),
-//             ),
-//             actions: [
-//               TextButton(
-//                 onPressed: () => Navigator.pop(context),
-//                 child: Text(
-//                   "إلغاء",
-//                   style: TextStyle(fontSize: 16, color: Colors.blue),
-//                 ),
-//               ),
-//               TextButton(
-//                 onPressed: () {
-//                   Navigator.pop(context);
-//                   _deleteRow(index);
-//                 },
-//                 child: Text(
-//                   "حذف",
-//                   style: TextStyle(fontSize: 16, color: Colors.red),
-//                 ),
-//               ),
-//             ],
-//           ),
-//     );
-//   }
-
-//   Widget _buildHeaderCell(String title) {
-//     return Expanded(
-//       child: Container(
-//         decoration: BoxDecoration(
-//           border: Border(right: BorderSide(color: Colors.black, width: 1.5)),
-//         ),
-//         padding: const EdgeInsets.symmetric(vertical: 10),
-//         child: Text(
-//           title,
-//           style: const TextStyle(
-//             fontSize: 20,
-//             color: Colors.black,
-//             fontWeight: FontWeight.bold,
-//           ),
-//           textAlign: TextAlign.center,
-//         ),
-//       ),
-//     );
-//   }
-
-//   Widget _buildEditableCell(
-//     int index,
-//     String key,
-//     bool hasBorder, {
-//     required bool isSavedRow,
-//     required bool isEditing,
-//     required TextEditingController controller,
-//   }) {
-//     bool actuallyEditable = !isSavedRow || isEditing;
-
-//     return Expanded(
-//       child: Container(
-//         decoration: BoxDecoration(
-//           border:
-//               hasBorder
-//                   ? Border(right: BorderSide(color: Colors.black, width: 1.5))
-//                   : null,
-//         ),
-//         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-//         child:
-//             key == 'المسلسل' || key == 'الإجمالي'
-//                 ? Text(
-//                   soldCars[index][key]?.toString() ?? '',
-//                   textAlign: TextAlign.center,
-//                   style: TextStyle(
-//                     fontWeight: FontWeight.bold,
-//                     fontSize: 20,
-//                     color:
-//                         isSavedRow && !isEditing
-//                             ? const Color.fromARGB(255, 0, 0, 0)
-//                             : Colors.black,
-//                   ),
-//                 )
-//                 : TextFormField(
-//                   key: ValueKey('${index}_$key'),
-//                   controller: controller,
-//                   textAlign: TextAlign.center,
-//                   style: const TextStyle(
-//                     fontSize: 20,
-//                     color: Colors.black,
-//                     fontWeight: FontWeight.bold,
-//                   ),
-//                   decoration: const InputDecoration(
-//                     border: InputBorder.none,
-//                     isDense: true,
-//                     contentPadding: EdgeInsets.zero,
-//                   ),
-//                   enabled: actuallyEditable,
-//                   onChanged: (value) {
-//                     _onCellChanged(index, key, value);
-//                   },
-//                 ),
-//       ),
-//     );
-//   }
-
-//   Widget _buildSummaryCard(String title, String value) {
-//     return Container(
-//       width: MediaQuery.of(context).size.width * 0.3,
-//       padding: const EdgeInsets.all(15),
-//       decoration: BoxDecoration(
-//         color: Colors.blue.shade800,
-//         borderRadius: BorderRadius.circular(10),
-//       ),
-//       child: Column(
-//         children: [
-//           Text(
-//             title,
-//             style: const TextStyle(
-//               color: Colors.white,
-//               fontSize: 16,
-//               fontWeight: FontWeight.bold,
-//             ),
-//           ),
-//           const SizedBox(height: 5),
-//           Text(
-//             value,
-//             style: const TextStyle(
-//               color: Colors.white,
-//               fontSize: 18,
-//               fontWeight: FontWeight.bold,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   void _confirmSave() {
-//     showDialog(
-//       context: context,
-//       builder:
-//           (context) => AlertDialog(
-//             title: Text("تأكيد الحفظ"),
-//             content: Text(
-//               "هل أنت متأكد أنك تريد حفظ البيانات؟",
-//               style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
-//             ),
-//             actions: [
-//               TextButton(
-//                 onPressed: () => Navigator.pop(context),
-//                 child: Text(
-//                   "إلغاء",
-//                   style: TextStyle(
-//                     fontSize: 18,
-//                     color: Colors.red,
-//                     fontWeight: FontWeight.bold,
-//                   ),
-//                 ),
-//               ),
-//               TextButton(
-//                 onPressed: () {
-//                   Navigator.pop(context);
-//                   _saveData();
-//                 },
-//                 child: Text(
-//                   "حفظ",
-//                   style: TextStyle(
-//                     fontSize: 18,
-//                     color: Colors.green,
-//                     fontWeight: FontWeight.bold,
-//                   ),
-//                 ),
-//               ),
-//             ],
-//           ),
-//     );
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: AppBar(
-//         centerTitle: true,
-//         title: const Text(
-//           'ادارة المبيعات',
-//           style: TextStyle(color: Colors.white),
-//         ),
-//         backgroundColor: Colors.blue.shade800,
-//         iconTheme: const IconThemeData(color: Colors.white),
-//         leading: BackButton(color: Colors.white),
-//       ),
-//       body: Stack(
-//         children: [
-//           Column(
-//             children: [
-//               Expanded(
-//                 child: Padding(
-//                   padding: const EdgeInsets.all(10.0),
-//                   child: Column(
-//                     crossAxisAlignment: CrossAxisAlignment.center,
-//                     children: [
-//                       const Text(
-//                         'إدارة الجوالات المباعة',
-//                         style: TextStyle(
-//                           fontSize: 22,
-//                           fontWeight: FontWeight.bold,
-//                           color: Colors.blue,
-//                         ),
-//                       ),
-//                       const SizedBox(height: 10),
-//                       Expanded(
-//                         child: Container(
-//                           decoration: BoxDecoration(
-//                             border: Border.all(color: Colors.grey.shade400),
-//                             borderRadius: BorderRadius.circular(8),
-//                           ),
-//                           child: Column(
-//                             children: [
-//                               Container(
-//                                 color: Colors.grey.shade300,
-//                                 padding: const EdgeInsets.symmetric(
-//                                   vertical: 10,
-//                                 ),
-//                                 child: Row(
-//                                   children: [
-//                                     const SizedBox(width: 80),
-//                                     ...soldCars.isNotEmpty
-//                                         ? soldCars.first.keys
-//                                             .where((key) => key != 'id')
-//                                             .map((key) => _buildHeaderCell(key))
-//                                             .toList()
-//                                         : [],
-//                                   ],
-//                                 ),
-//                               ),
-//                               Expanded(
-//                                 child: ListView.builder(
-//                                   itemCount: soldCars.length,
-//                                   itemBuilder: (context, index) {
-//                                     bool isSavedRow =
-//                                         index < soldCars.length - 1;
-//                                     bool isEditing = editingIndex == index;
-
-//                                     return Container(
-//                                       decoration: BoxDecoration(
-//                                         border: Border(
-//                                           bottom: BorderSide(
-//                                             color: Colors.grey.shade300,
-//                                             width: 1,
-//                                           ),
-//                                         ),
-//                                         color:
-//                                             isSavedRow
-//                                                 ? Colors.grey.shade50
-//                                                 : Colors.white,
-//                                       ),
-//                                       child: Row(
-//                                         children: [
-//                                           if (isSavedRow)
-//                                             Container(
-//                                               width: 80,
-//                                               child: Row(
-//                                                 mainAxisAlignment:
-//                                                     MainAxisAlignment.center,
-//                                                 children: [
-//                                                   isEditing
-//                                                       ? IconButton(
-//                                                         icon: Icon(
-//                                                           Icons.check,
-//                                                           color: Colors.green,
-//                                                         ),
-//                                                         onPressed:
-//                                                             _cancelEditing,
-//                                                       )
-//                                                       : IconButton(
-//                                                         icon: Icon(
-//                                                           Icons.edit,
-//                                                           color: Colors.blue,
-//                                                         ),
-//                                                         onPressed:
-//                                                             () =>
-//                                                                 _enableEditing(
-//                                                                   index,
-//                                                                 ),
-//                                                       ),
-//                                                   IconButton(
-//                                                     icon: Icon(
-//                                                       Icons.delete,
-//                                                       color: Colors.red,
-//                                                     ),
-//                                                     onPressed:
-//                                                         () => _confirmDelete(
-//                                                           index,
-//                                                         ),
-//                                                   ),
-//                                                 ],
-//                                               ),
-//                                             ),
-//                                           ...soldCars[index].keys
-//                                               .where((key) => key != 'id')
-//                                               .map((key) {
-//                                                 String controllerKey =
-//                                                     '${index}_$key';
-//                                                 if (!_controllers.containsKey(
-//                                                   controllerKey,
-//                                                 )) {
-//                                                   _controllers[controllerKey] =
-//                                                       TextEditingController(
-//                                                         text:
-//                                                             soldCars[index][key]
-//                                                                 ?.toString() ??
-//                                                             '',
-//                                                       );
-//                                                 }
-
-//                                                 return _buildEditableCell(
-//                                                   index,
-//                                                   key,
-//                                                   key != 'المالك',
-//                                                   isSavedRow: isSavedRow,
-//                                                   isEditing: isEditing,
-//                                                   controller:
-//                                                       _controllers[controllerKey]!,
-//                                                 );
-//                                               })
-//                                               .toList(),
-//                                         ],
-//                                       ),
-//                                     );
-//                                   },
-//                                 ),
-//                               ),
-//                             ],
-//                           ),
-//                         ),
-//                       ),
-//                     ],
-//                   ),
-//                 ),
-//               ),
-//               Container(
-//                 padding: const EdgeInsets.symmetric(
-//                   vertical: 10,
-//                   horizontal: 20,
-//                 ),
-//                 decoration: BoxDecoration(
-//                   color: Colors.white,
-//                   boxShadow: [
-//                     BoxShadow(
-//                       color: Colors.black26,
-//                       blurRadius: 5,
-//                       offset: const Offset(0, -2),
-//                     ),
-//                   ],
-//                 ),
-//                 child: Row(
-//                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                   children: [
-//                     _buildSummaryCard(
-//                       'إجمالي العدد',
-//                       _calculateTotalQuantity().toString(),
-//                     ),
-//                     // _buildSummaryCard(
-//                     //   'إجمالي القيم',
-//                     //   _calculateTotalValue().toString(),
-//                     // ),
-//                     _buildSummaryCard(
-//                       'مجموع الكل',
-//                       _calculateGrandTotal().toString(),
-//                     ),
-//                     FloatingActionButton(
-//                       onPressed: isSaving ? null : _confirmSave,
-//                       backgroundColor: isSaving ? Colors.grey : Colors.red,
-//                       child:
-//                           isSaving
-//                               ? CircularProgressIndicator(color: Colors.white)
-//                               : Icon(Icons.save, color: Colors.white),
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//             ],
-//           ),
-//           if (isSaving) Center(child: CircularProgressIndicator()),
-//           if (showSuccessDialog)
-//             Center(
-//               child: Container(
-//                 padding: EdgeInsets.all(20),
-//                 decoration: BoxDecoration(
-//                   color: Colors.white,
-//                   borderRadius: BorderRadius.circular(15),
-//                   boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 10)],
-//                 ),
-//                 child: Column(
-//                   mainAxisSize: MainAxisSize.min,
-//                   children: [
-//                     Icon(Icons.check_circle, color: Colors.green, size: 50),
-//                     SizedBox(height: 15),
-//                     Text(
-//                       'تم الحفظ بنجاح ☺',
-//                       style: TextStyle(
-//                         fontSize: 20,
-//                         fontWeight: FontWeight.bold,
-//                       ),
-//                     ),
-//                     SizedBox(height: 10),
-//                     Text(
-//                       'سيتم الانتقال الآن...',
-//                       style: TextStyle(fontSize: 16),
-//                     ),
-//                   ],
-//                 ),
-//               ),
-//             ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
@@ -758,13 +75,19 @@ class _SoldHomesState extends State<SoldPhones> {
         ),
       );
 
-      pdf.addPage(
-        pdfLib.MultiPage(
-          pageFormat: PdfPageFormat.a4,
-          theme: pdfLib.ThemeData.withFont(base: _arabicFont!),
-          build: (context) => [_buildPdfTablePage(cars)],
-        ),
-      );
+      // تقسيم السجلات الكبيرة إلى صفحات متعددة
+      int pageSize = 20; // عدد السجلات في كل صفحة (يمكن تعديل العدد حسب الحاجة)
+      for (int i = 0; i < cars.length; i += pageSize) {
+        int endIndex =
+            (i + pageSize) < cars.length ? (i + pageSize) : cars.length;
+        pdf.addPage(
+          pdfLib.MultiPage(
+            pageFormat: PdfPageFormat.a4,
+            theme: pdfLib.ThemeData.withFont(base: _arabicFont!),
+            build: (context) => [_buildPdfTablePage(cars.sublist(i, endIndex))],
+          ),
+        );
+      }
 
       await Printing.layoutPdf(
         onLayout: (PdfPageFormat format) async => pdf.save(),
@@ -791,7 +114,7 @@ class _SoldHomesState extends State<SoldPhones> {
         crossAxisAlignment: pdfLib.CrossAxisAlignment.center,
         children: [
           pdfLib.Text(
-            'إدارة المبيعات',
+            'إدارة الجوالات',
             style: pdfLib.TextStyle(
               fontSize: 24,
               fontWeight: pdfLib.FontWeight.bold,
@@ -1258,152 +581,6 @@ class _SoldHomesState extends State<SoldPhones> {
     );
   }
 
-  Widget _buildHeaderCell(String title, double flexValue) {
-    return Expanded(
-      flex: (flexValue * 10).round(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: const BoxDecoration(
-          border: Border(right: BorderSide(color: Colors.black, width: 1)),
-        ),
-        child: Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    );
-  }
-
-  // Widget _buildDataCell(int index, String key, double flexValue) {
-  //   String controllerKey = '${index}_$key';
-  //   if (!_controllers.containsKey(controllerKey)) {
-  //     _controllers[controllerKey] = TextEditingController(
-  //       text: soldCars[index][key]?.toString() ?? '',
-  //     );
-  //   }
-
-  //   bool isEditing = editingIndex == index;
-  //   bool isReadOnly = key == 'المسلسل' || key == 'الإجمالي';
-
-  //   return Expanded(
-  //     flex: (flexValue * 10).round(),
-  //     child: Container(
-  //       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-  //       decoration: const BoxDecoration(
-  //         border: Border(right: BorderSide(color: Colors.black, width: 1)),
-  //       ),
-  //       child:
-  //           isReadOnly
-  //               ? Text(
-  //                 soldCars[index][key]?.toString() ?? '',
-  //                 textAlign: TextAlign.center,
-  //                 style: const TextStyle(
-  //                   fontSize: 16,
-  //                   color: Colors.deepPurple,
-  //                   fontWeight: FontWeight.bold,
-  //                 ),
-  //                 overflow: TextOverflow.ellipsis,
-  //               )
-  //               : TextFormField(
-  //                 controller: _controllers[controllerKey],
-  //                 textAlign: TextAlign.center,
-  //                 style: const TextStyle(
-  //                   color: Colors.black,
-  //                   fontSize: 16,
-  //                   fontWeight: FontWeight.bold,
-  //                 ),
-  //                 decoration: const InputDecoration(
-  //                   border: InputBorder.none,
-  //                   isDense: true,
-  //                   contentPadding: EdgeInsets.zero,
-  //                 ),
-  //                 enabled: isEditing,
-  //                 onChanged: (value) => _onCellChanged(index, key, value),
-  //               ),
-  //     ),
-  //   );
-  // }
-
-  Widget _buildDataCell(int index, String key, double flexValue) {
-    String controllerKey = '${index}_$key';
-
-    bool isEditing = editingIndex == index;
-    bool isReadOnly = key == 'المسلسل' || key == 'الإجمالي';
-    bool shouldFormat = key == 'السعر' || key == 'الإجمالي';
-
-    // Init controller if needed
-    if (!_controllers.containsKey(controllerKey)) {
-      String initialValue = soldCars[index][key]?.toString() ?? '';
-      if (shouldFormat && initialValue.isNotEmpty) {
-        initialValue = formatNumber(initialValue);
-      }
-      _controllers[controllerKey] = TextEditingController(text: initialValue);
-    }
-
-    final controller = _controllers[controllerKey]!;
-
-    return Expanded(
-      flex: (flexValue * 10).round(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        decoration: const BoxDecoration(
-          border: Border(right: BorderSide(color: Colors.black, width: 1)),
-        ),
-        child:
-            isReadOnly
-                ? Text(
-                  controller.text,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Colors.deepPurple,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                )
-                : TextFormField(
-                  controller: controller,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  keyboardType:
-                      shouldFormat
-                          ? const TextInputType.numberWithOptions(decimal: true)
-                          : TextInputType.text,
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  enabled: isEditing,
-                  onChanged: (value) {
-                    String newValue = value.replaceAll(',', '');
-                    if (shouldFormat) {
-                      double? parsed = double.tryParse(newValue);
-                      if (parsed != null) {
-                        String formatted = formatNumber(parsed.toString());
-                        controller.value = TextEditingValue(
-                          text: formatted,
-                          selection: TextSelection.collapsed(
-                            offset: formatted.length,
-                          ),
-                        );
-                        _onCellChanged(index, key, parsed.toString());
-                        return;
-                      }
-                    }
-                    _onCellChanged(index, key, newValue);
-                  },
-                ),
-      ),
-    );
-  }
-
   void _confirmSave() {
     showDialog(
       context: context,
@@ -1445,18 +622,176 @@ class _SoldHomesState extends State<SoldPhones> {
     );
   }
 
+  Widget _buildSummaryCard(String title, String value) {
+    return Container(
+      width: MediaQuery.of(context).size.width * 0.3,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.blue.shade800,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontFamily: 'Amiri',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontFamily: 'Amiri',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderCell(String title, double flexValue) {
+    return Expanded(
+      flex: (flexValue * 10).round(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          border: Border(
+            right: BorderSide(color: Colors.black, width: 1),
+            bottom: BorderSide(color: Colors.black, width: 1),
+          ),
+        ),
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            fontFamily: 'Amiri',
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataCell(int index, String key, double flexValue) {
+    // تحويل مفتاح الواجهة إلى مفتاح البيانات
+    String dataKey = key == 'النوع' ? 'نوع السيارة' : key;
+
+    String controllerKey = '${index}_$dataKey';
+    bool isEditing = editingIndex == index;
+    bool isReadOnly = dataKey == 'الإجمالي';
+    bool shouldFormat = dataKey == 'السعر' || dataKey == 'الإجمالي';
+
+    if (!_controllers.containsKey(controllerKey)) {
+      String initialValue = soldCars[index][dataKey]?.toString() ?? '';
+      if (shouldFormat && initialValue.isNotEmpty) {
+        initialValue = formatNumber(initialValue);
+      }
+      _controllers[controllerKey] = TextEditingController(text: initialValue);
+    }
+
+    return Expanded(
+      flex: (flexValue * 10).round(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border(
+            right: BorderSide(color: Colors.black, width: 1),
+            bottom: BorderSide(color: Colors.black, width: 1),
+          ),
+          color: index.isEven ? Colors.grey.shade50 : Colors.white,
+        ),
+        child:
+            isReadOnly
+                ? Text(
+                  _controllers[controllerKey]!.text,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Amiri',
+                    color: Colors.deepPurple,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                )
+                : TextFormField(
+                  controller: _controllers[controllerKey],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 16,
+                    fontFamily: 'Amiri',
+                    fontWeight: FontWeight.bold,
+                  ),
+                  keyboardType:
+                      shouldFormat
+                          ? const TextInputType.numberWithOptions(decimal: true)
+                          : TextInputType.text,
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  enabled: isEditing,
+                  onChanged: (value) {
+                    String newValue = value.replaceAll(',', '');
+                    if (shouldFormat) {
+                      double? parsed = double.tryParse(newValue);
+                      if (parsed != null) {
+                        String formatted = formatNumber(parsed.toString());
+                        _controllers[controllerKey]!.value = TextEditingValue(
+                          text: formatted,
+                          selection: TextSelection.collapsed(
+                            offset: formatted.length,
+                          ),
+                        );
+                        _onCellChanged(index, dataKey, parsed.toString());
+                        return;
+                      }
+                    }
+                    _onCellChanged(index, dataKey, newValue);
+                  },
+                ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final columns = [
+      'النوع',
+      'المواصفات',
+      'الملاحظات',
+      'السعر',
+      'العدد',
+      'الإجمالي',
+      'المالك',
+    ];
+
+    final flexValues = [1.0, 1.5, 1.5, 0.75, 0.4, 1.0, 1.0];
+
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         title: const Text(
           'الجوالات المباعة',
-          style: TextStyle(fontSize: 30, color: Colors.yellow),
+          style: TextStyle(
+            fontSize: 30,
+            color: Colors.yellow,
+            fontFamily: 'Amiri',
+          ),
         ),
         backgroundColor: Colors.blue.shade800,
         iconTheme: const IconThemeData(color: Colors.white),
-        leading: BackButton(color: Colors.white),
+        leading: const BackButton(color: Colors.white),
       ),
 
       body: Stack(
@@ -1466,47 +801,53 @@ class _SoldHomesState extends State<SoldPhones> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(8.0),
-
                   child: Container(
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade400),
+                      border: Border.all(color: Colors.black, width: 1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(
                       children: [
+                        // Header
                         Container(
                           color: Colors.grey.shade300,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Row(
                             children: [
+                              for (int i = 0; i < columns.length; i++)
+                                _buildHeaderCell(columns[i], flexValues[i]),
                               Container(
-                                width: 80,
-                                alignment: Alignment.center,
-                                child: const Text(
-                                  'خيارات',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                                width: 100,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    right: BorderSide(
+                                      color: Colors.black,
+                                      width: 1,
+                                    ),
+                                    bottom: BorderSide(
+                                      color: Colors.black,
+                                      width: 1,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    // _buildHeaderCell('م', 0.3),
-                                    _buildHeaderCell('النوع', 1),
-                                    _buildHeaderCell('المواصفات', 1.5),
-                                    _buildHeaderCell('الملاحظات', 1.5),
-                                    _buildHeaderCell('السعر', 0.75),
-                                    _buildHeaderCell('العدد', 0.4),
-                                    _buildHeaderCell('الإجمالي', 1.0),
-                                    _buildHeaderCell('المالك', 2),
-                                  ],
+                                child: const Center(
+                                  child: Text(
+                                    'خيارات',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      fontFamily: 'Amiri',
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
+
+                        // Table Body
                         Expanded(
                           child: ListView.builder(
                             itemCount: soldCars.length,
@@ -1516,82 +857,70 @@ class _SoldHomesState extends State<SoldPhones> {
                               }
 
                               bool isEditing = editingIndex == index;
-                              return Container(
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: Colors.grey.shade300,
-                                      width: 1,
+                              return Row(
+                                children: [
+                                  for (int i = 0; i < columns.length; i++)
+                                    _buildDataCell(
+                                      index,
+                                      columns[i],
+                                      flexValues[i],
+                                    ),
+                                  Container(
+                                    width: 100,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      border: Border(
+                                        right: BorderSide(
+                                          color: Colors.black,
+                                          width: 1,
+                                        ),
+                                        bottom: BorderSide(
+                                          color: Colors.black,
+                                          width: 1,
+                                        ),
+                                      ),
+                                      color:
+                                          index.isEven
+                                              ? Colors.grey.shade50
+                                              : Colors.white,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        isEditing
+                                            ? IconButton(
+                                              icon: const Icon(
+                                                Icons.check,
+                                                color: Colors.green,
+                                                size: 20,
+                                              ),
+                                              onPressed: _cancelEditing,
+                                            )
+                                            : IconButton(
+                                              icon: const Icon(
+                                                Icons.edit,
+                                                color: Colors.blue,
+                                                size: 20,
+                                              ),
+                                              onPressed:
+                                                  () => _enableEditing(index),
+                                            ),
+                                        IconButton(
+                                          icon: const Icon(
+                                            Icons.delete,
+                                            color: Colors.red,
+                                            size: 20,
+                                          ),
+                                          onPressed:
+                                              () => _confirmDelete(index),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  color:
-                                      index % 2 == 0
-                                          ? Colors.grey.shade50
-                                          : Colors.white,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 80,
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          isEditing
-                                              ? IconButton(
-                                                icon: const Icon(
-                                                  Icons.check,
-                                                  color: Colors.green,
-                                                ),
-                                                onPressed: _cancelEditing,
-                                              )
-                                              : IconButton(
-                                                icon: const Icon(
-                                                  Icons.edit,
-                                                  color: Colors.blue,
-                                                ),
-                                                onPressed:
-                                                    () => _enableEditing(index),
-                                              ),
-                                          IconButton(
-                                            icon: const Icon(
-                                              Icons.delete,
-                                              color: Colors.red,
-                                            ),
-                                            onPressed:
-                                                () => _confirmDelete(index),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: Row(
-                                        children: [
-                                          // _buildDataCell(index, 'المسلسل', 0.3),
-                                          _buildDataCell(
-                                            index,
-                                            'نوع السيارة',
-                                            1,
-                                          ),
-                                          _buildDataCell(
-                                            index,
-                                            'المواصفات',
-                                            1.5,
-                                          ),
-                                          _buildDataCell(index, 'الموديل', 1.5),
-                                          _buildDataCell(index, 'السعر', 0.75),
-                                          _buildDataCell(index, 'العدد', 0.4),
-                                          _buildDataCell(
-                                            index,
-                                            'الإجمالي',
-                                            1.0,
-                                          ),
-                                          _buildDataCell(index, 'المالك', 2),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                ],
                               );
                             },
                           ),
@@ -1601,6 +930,8 @@ class _SoldHomesState extends State<SoldPhones> {
                   ),
                 ),
               ),
+
+              // Footer with Summary Cards
               Container(
                 padding: const EdgeInsets.symmetric(
                   vertical: 10,
@@ -1632,10 +963,10 @@ class _SoldHomesState extends State<SoldPhones> {
                         FloatingActionButton(
                           mini: true,
                           onPressed: _showAddCarDialog,
-                          child: Icon(Icons.add),
+                          child: const Icon(Icons.add),
                           backgroundColor: Colors.blue,
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         FloatingActionButton(
                           heroTag: 'pdf_button',
                           onPressed:
@@ -1653,15 +984,15 @@ class _SoldHomesState extends State<SoldPhones> {
                           mini: true,
                           child:
                               _isGeneratingPdf
-                                  ? CircularProgressIndicator(
+                                  ? const CircularProgressIndicator(
                                     color: Colors.white,
                                   )
-                                  : Icon(
+                                  : const Icon(
                                     Icons.picture_as_pdf,
                                     color: Colors.white,
                                   ),
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         FloatingActionButton(
                           heroTag: 'save_button',
                           onPressed: isSaving ? null : _confirmSave,
@@ -1670,10 +1001,10 @@ class _SoldHomesState extends State<SoldPhones> {
                           mini: true,
                           child:
                               isSaving
-                                  ? CircularProgressIndicator(
+                                  ? const CircularProgressIndicator(
                                     color: Colors.white,
                                   )
-                                  : Icon(Icons.save, color: Colors.white),
+                                  : const Icon(Icons.save, color: Colors.white),
                         ),
                       ],
                     ),
@@ -1683,33 +1014,40 @@ class _SoldHomesState extends State<SoldPhones> {
             ],
           ),
 
-          if (isSaving) Center(child: CircularProgressIndicator()),
+          if (isSaving) const Center(child: CircularProgressIndicator()),
 
           if (showSuccessDialog)
             Center(
               child: Container(
-                padding: EdgeInsets.all(20),
+                padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(15),
-                  boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 10)],
+                  boxShadow: [
+                    const BoxShadow(color: Colors.black26, blurRadius: 10),
+                  ],
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.check_circle, color: Colors.green, size: 50),
-                    SizedBox(height: 15),
-                    Text(
+                    const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 50,
+                    ),
+                    const SizedBox(height: 15),
+                    const Text(
                       'تم الحفظ بنجاح ☺',
                       style: TextStyle(
                         fontSize: 20,
+                        fontFamily: 'Amiri',
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    SizedBox(height: 10),
-                    Text(
+                    const SizedBox(height: 10),
+                    const Text(
                       'سيتم الانتقال الآن...',
-                      style: TextStyle(fontSize: 16),
+                      style: TextStyle(fontSize: 16, fontFamily: 'Amiri'),
                     ),
                   ],
                 ),
@@ -1732,7 +1070,8 @@ class _SoldHomesState extends State<SoldPhones> {
                       'جارٍ إنشاء الملف... من فضلك انتظر',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 16,
+                        fontFamily: 'Amiri',
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -1740,38 +1079,6 @@ class _SoldHomesState extends State<SoldPhones> {
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryCard(String title, String value) {
-    return Container(
-      width: MediaQuery.of(context).size.width * 0.3,
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade800,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
         ],
       ),
     );

@@ -1165,7 +1165,11 @@ class _SummaryScreenState extends State<SummaryScreen> {
       appBar: AppBar(
         title: const Text(
           'الملخص',
-          style: TextStyle(color: Colors.yellow, fontSize: 30),
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            color: Colors.yellow,
+            fontSize: 30,
+          ),
         ),
         backgroundColor: Colors.blue.shade900,
         iconTheme: const IconThemeData(color: Colors.white),
@@ -1179,7 +1183,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
             Text(
               '📊 ملخص الحسابات',
               style: TextStyle(
-                fontSize: 24,
+                fontFamily: 'Amiri',
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Colors.blue.shade900,
               ),
@@ -1249,13 +1254,17 @@ class _SummaryScreenState extends State<SummaryScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _generateSummaryPdf,
-        backgroundColor: Colors.red,
-        child:
-            _isGeneratingPdf
-                ? const CircularProgressIndicator(color: Colors.white)
-                : const Icon(Icons.picture_as_pdf, color: Colors.white),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 50),
+        child: FloatingActionButton(
+          mini: true,
+          onPressed: _generateSummaryPdf,
+          backgroundColor: Colors.red,
+          child:
+              _isGeneratingPdf
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Icon(Icons.picture_as_pdf, color: Colors.white),
+        ),
       ),
     );
   }
@@ -1346,7 +1355,8 @@ class _GracePeriodSummaryTableState extends State<GracePeriodSummaryTable> {
           child: Text(
             widget.isEnded ? 'البيع بالمهلة (المنتهي)' : 'البيع بالمهلة',
             style: const TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -1425,7 +1435,8 @@ class _GracePeriodSummaryTableState extends State<GracePeriodSummaryTable> {
           child: Text(
             text,
             style: const TextStyle(
-              fontSize: 16,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -1444,7 +1455,8 @@ class _GracePeriodSummaryTableState extends State<GracePeriodSummaryTable> {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: isHeader ? 16 : 16,
+              fontFamily: 'Amiri',
+              fontSize: isHeader ? 14 : 14,
               fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
               color: isHeader ? Colors.black : Colors.black87,
             ),
@@ -1536,7 +1548,8 @@ class TotalGracePeriodSummaryTable extends StatelessWidget {
               child: const Text(
                 'البيع بالمهلة اجمالاً',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontFamily: 'Amiri',
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
@@ -1613,7 +1626,8 @@ class TotalGracePeriodSummaryTable extends StatelessWidget {
           child: const Text(
             'البيع بالمهلة اجمالاً',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -1662,7 +1676,8 @@ class TotalGracePeriodSummaryTable extends StatelessWidget {
           child: const Text(
             'البيع بالمهلة اجمالاً',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -1696,7 +1711,8 @@ class TotalGracePeriodSummaryTable extends StatelessWidget {
           child: Text(
             text,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 14,
+              fontFamily: 'Amiri',
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -1714,7 +1730,11 @@ class TotalGracePeriodSummaryTable extends StatelessWidget {
         child: Center(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 16, color: Colors.black),
+            style: const TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: 14,
+              color: Colors.black,
+            ),
             textAlign: TextAlign.center,
           ),
         ),
@@ -1813,7 +1833,8 @@ class _InstallmentSummaryTableState extends State<InstallmentSummaryTable> {
           child: Text(
             widget.isEnded ? 'البيع بالأقساط (المنتهي)' : 'البيع بالأقساط',
             style: const TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -1896,7 +1917,8 @@ class _InstallmentSummaryTableState extends State<InstallmentSummaryTable> {
           child: Text(
             text,
             style: const TextStyle(
-              fontSize: 16,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -1915,7 +1937,9 @@ class _InstallmentSummaryTableState extends State<InstallmentSummaryTable> {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: isHeader ? 16 : 16,
+              fontFamily: 'Amiri',
+
+              fontSize: isHeader ? 14 : 14,
               fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
               color: isHeader ? Colors.black : Colors.black87,
             ),
@@ -2022,7 +2046,8 @@ class TotalInstallmentSummaryTable extends StatelessWidget {
               child: const Text(
                 'البيع بالأقساط اجمالاً',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontFamily: 'Amiri',
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
@@ -2103,7 +2128,8 @@ class TotalInstallmentSummaryTable extends StatelessWidget {
           child: const Text(
             'البيع بالأقساط اجمالاً',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2153,7 +2179,8 @@ class TotalInstallmentSummaryTable extends StatelessWidget {
           child: const Text(
             'البيع بالأقساط اجمالاً',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2188,7 +2215,8 @@ class TotalInstallmentSummaryTable extends StatelessWidget {
           child: Text(
             text,
             style: const TextStyle(
-              fontSize: 16,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2206,7 +2234,11 @@ class TotalInstallmentSummaryTable extends StatelessWidget {
         child: Center(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 16, color: Colors.black),
+            style: const TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: 14,
+              color: Colors.black,
+            ),
             textAlign: TextAlign.center,
           ),
         ),
@@ -2283,7 +2315,8 @@ class _CashTableWidgetState extends State<CashTableWidget> {
           child: const Text(
             'البيع النقدي',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2351,7 +2384,8 @@ class _CashTableWidgetState extends State<CashTableWidget> {
           child: Text(
             text,
             style: const TextStyle(
-              fontSize: 16,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2370,7 +2404,9 @@ class _CashTableWidgetState extends State<CashTableWidget> {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: isHeader ? 16 : 16,
+              fontFamily: 'Amiri',
+
+              fontSize: isHeader ? 14 : 14,
               fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
               color: isHeader ? Colors.black : Colors.black87,
             ),
@@ -2411,117 +2447,6 @@ class _TotalSalesTableWidgetState extends State<TotalSalesTableWidget> {
     _fetchAllData();
   }
 
-  // Future<void> _fetchAllData() async {
-  //   try {
-  //     // جلب بيانات الأقساط
-  //     var installmentsFuture = Future.wait([
-  //       FirebaseFirestore.instance.collection('installments').get(),
-  //       FirebaseFirestore.instance.collection('ex_installments').get(),
-  //     ]);
-
-  //     // جلب بيانات المهلة
-  //     var gracePeriodsFuture = Future.wait([
-  //       FirebaseFirestore.instance.collection('grace_periods').get(),
-  //       FirebaseFirestore.instance.collection('ex_grace_periods').get(),
-  //     ]);
-
-  //     // جلب بيانات النقدي
-  //     var cashFuture = FirebaseFirestore.instance.collection('cash').get();
-
-  //     var results = await Future.wait([
-  //       installmentsFuture,
-  //       gracePeriodsFuture,
-  //       cashFuture,
-  //     ]);
-
-  //     // تحويل النتائج إلى النوع المناسب
-  //     var installmentsSnapshots = results[0] as List<QuerySnapshot>;
-  //     var gracePeriodsSnapshots = results[1] as List<QuerySnapshot>;
-  //     var cashSnapshot = results[2] as QuerySnapshot;
-
-  //     // حساب إجماليات الأقساط
-  //     double installmentsPaid = 0;
-  //     double installmentsRemaining = 0;
-  //     double installmentsDue = 0;
-  //     double installmentsDiscount = 0;
-  //     double installmentsProfit = 0;
-  //     double installmentsAll = 0;
-
-  //     for (var doc in installmentsSnapshots[0].docs) {
-  //       var data = doc.data() as Map<String, dynamic>;
-  //       installmentsPaid += data['total_paid'] ?? 0;
-  //       installmentsRemaining += data['total_remaining'] ?? 0;
-  //       installmentsDue += data['total_due'] ?? 0;
-  //       installmentsDiscount += data['discount'] ?? 0;
-  //       installmentsProfit += data['total_profit'] ?? 0;
-  //     }
-
-  //     for (var doc in installmentsSnapshots[1].docs) {
-  //       var data = doc.data() as Map<String, dynamic>;
-  //       installmentsPaid += data['total_paid'] ?? 0;
-  //       installmentsRemaining += data['total_remaining'] ?? 0;
-  //       installmentsDue += data['total_due'] ?? 0;
-  //       installmentsDiscount += data['discount'] ?? 0;
-  //       installmentsProfit += data['total_profit'] ?? 0;
-  //     }
-
-  //     installmentsAll = installmentsPaid + installmentsRemaining;
-
-  //     // حساب إجماليات المهلة
-  //     double gracePeriodsPaid = 0;
-  //     double gracePeriodsRemaining = 0;
-  //     double gracePeriodsDue = 0;
-  //     double gracePeriodsDiscount = 0;
-  //     double gracePeriodsProfit = 0;
-  //     double gracePeriodsAll = 0;
-
-  //     for (var doc in gracePeriodsSnapshots[0].docs) {
-  //       var data = doc.data() as Map<String, dynamic>;
-  //       gracePeriodsPaid += data['total_paid'] ?? 0;
-  //       gracePeriodsRemaining += data['total_remaining'] ?? 0;
-  //       gracePeriodsDue += data['total_due'] ?? 0;
-  //       gracePeriodsDiscount += data['discount'] ?? 0;
-  //       gracePeriodsProfit += data['total_profit'] ?? 0;
-  //     }
-
-  //     for (var doc in gracePeriodsSnapshots[1].docs) {
-  //       var data = doc.data() as Map<String, dynamic>;
-  //       gracePeriodsPaid += data['total_paid'] ?? 0;
-  //       gracePeriodsRemaining += data['total_remaining'] ?? 0;
-  //       gracePeriodsDue += data['total_due'] ?? 0;
-  //       gracePeriodsDiscount += data['discount'] ?? 0;
-  //       gracePeriodsProfit += data['total_profit'] ?? 0;
-  //     }
-
-  //     gracePeriodsAll = gracePeriodsPaid + gracePeriodsRemaining;
-
-  //     // حساب إجماليات النقدي
-  //     double cashNetSale = 0;
-  //     double cashProfit = 0;
-
-  //     for (var doc in cashSnapshot.docs) {
-  //       var data = doc.data() as Map<String, dynamic>;
-  //       cashNetSale += data['net_sale'] ?? 0;
-  //       cashProfit += (data['net_sale'] ?? 0) - (data['net_purchase'] ?? 0);
-  //     }
-
-  //     // حساب الإجماليات الكلية
-  //     setState(() {
-  //       totalPaid = installmentsPaid + gracePeriodsPaid + cashNetSale;
-  //       totalRemaining = installmentsRemaining + gracePeriodsRemaining;
-  //       totalDue = installmentsDue + gracePeriodsDue;
-  //       totalDiscount = installmentsDiscount + gracePeriodsDiscount;
-  //       totalProfit = installmentsProfit + gracePeriodsProfit + cashProfit;
-  //       totalAll = installmentsAll + gracePeriodsAll;
-  //       isLoading = false;
-  //     });
-  //   } catch (e) {
-  //     setState(() => isLoading = false);
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(content: Text('حدث خطأ في جلب بيانات جميع البيوع: $e')),
-  //     );
-  //   }
-  // }
   Future<void> _fetchAllData() async {
     try {
       // 1. جلب بيانات الأقساط (النشطة + المنتهية)
@@ -2634,7 +2559,8 @@ class _TotalSalesTableWidgetState extends State<TotalSalesTableWidget> {
           child: const Text(
             'جميع البيوع',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2713,7 +2639,8 @@ class _TotalSalesTableWidgetState extends State<TotalSalesTableWidget> {
           child: Text(
             text,
             style: const TextStyle(
-              fontSize: 16,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2732,7 +2659,9 @@ class _TotalSalesTableWidgetState extends State<TotalSalesTableWidget> {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: isHeader ? 16 : 16,
+              fontFamily: 'Amiri',
+
+              fontSize: isHeader ? 14 : 14,
               fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
               color: isHeader ? Colors.black : Colors.black87,
             ),
@@ -2854,7 +2783,8 @@ class _SalesTableWidgetState extends State<SalesTableWidget> {
           child: const Text(
             'المبيعات',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2960,7 +2890,8 @@ class _SalesTableWidgetState extends State<SalesTableWidget> {
           child: Text(
             text,
             style: const TextStyle(
-              fontSize: 16,
+              fontFamily: 'Amiri',
+              fontSize: 14,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
@@ -2984,7 +2915,9 @@ class _SalesTableWidgetState extends State<SalesTableWidget> {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: isHeader ? 16 : 16,
+              fontFamily: 'Amiri',
+
+              fontSize: isHeader ? 14 : 14,
               fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
               color: isHeader ? Colors.black : Colors.black87,
             ),

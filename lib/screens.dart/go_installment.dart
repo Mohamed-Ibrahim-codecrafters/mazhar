@@ -12,7 +12,11 @@ class Go_installment extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'إدارة الأقساط',
-          style: TextStyle(color: Colors.white, fontSize: 24),
+          style: TextStyle(
+            color: Colors.yellow,
+            fontFamily: 'Amiri',
+            fontSize: 30,
+          ),
         ),
         backgroundColor: Colors.blue.shade800,
         centerTitle: true,
@@ -50,7 +54,7 @@ class Go_installment extends StatelessWidget {
             _buildCard(
               context,
               title: 'الوارد من الاقساط',
-              icon: Icons.list_alt,
+              icon: Icons.money,
               onTap: () {
                 Navigator.push(
                   context,
@@ -85,6 +89,7 @@ class Go_installment extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
+                    fontFamily: 'Amiri',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),

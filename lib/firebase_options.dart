@@ -41,49 +41,49 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAf6T03nVAdTP_0s6pwWi8yFZ8HCmy-v18',
-    appId: '1:724264872819:web:822b21fbe9174647ec3306',
-    messagingSenderId: '724264872819',
-    projectId: 'su-hesapey25',
-    authDomain: 'su-hesapey25.firebaseapp.com',
-    storageBucket: 'su-hesapey25.firebasestorage.app',
-    measurementId: 'G-NTT8GBPTDD',
+    apiKey: 'AIzaSyD12BAUezYVZcPHA2wu2Ii_80ladgp2jTk',
+    appId: '1:500049529780:web:61d73a1be87ee9041fc0e1',
+    messagingSenderId: '500049529780',
+    projectId: 'al-mazhar25',
+    authDomain: 'al-mazhar25.firebaseapp.com',
+    storageBucket: 'al-mazhar25.firebasestorage.app',
+    measurementId: 'G-0765BVJYC2',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDzSE0-SXJsM5CwPT78VhxICPTfdpv-kKU',
-    appId: '1:724264872819:android:7eeebba38d3e1a0eec3306',
-    messagingSenderId: '724264872819',
-    projectId: 'su-hesapey25',
-    storageBucket: 'su-hesapey25.firebasestorage.app',
+    apiKey: 'AIzaSyAGK7462sABAjyTvChkZ6F7Qq_ZixvSch0',
+    appId: '1:500049529780:android:c3d9e96572b1ef421fc0e1',
+    messagingSenderId: '500049529780',
+    projectId: 'al-mazhar25',
+    storageBucket: 'al-mazhar25.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCS2JXghPTc6GW_DX-HEGZkLRZMleYzne4',
-    appId: '1:724264872819:ios:4a861eb69f21971fec3306',
-    messagingSenderId: '724264872819',
-    projectId: 'su-hesapey25',
-    storageBucket: 'su-hesapey25.firebasestorage.app',
+    apiKey: 'AIzaSyBb68YgqKK-XEPN1A98ErPtyXORnB0Q3Ds',
+    appId: '1:500049529780:ios:54c2728b73975a8e1fc0e1',
+    messagingSenderId: '500049529780',
+    projectId: 'al-mazhar25',
+    storageBucket: 'al-mazhar25.firebasestorage.app',
     iosBundleId: 'com.example.suHesapey25',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyCS2JXghPTc6GW_DX-HEGZkLRZMleYzne4',
-    appId: '1:724264872819:ios:4a861eb69f21971fec3306',
-    messagingSenderId: '724264872819',
-    projectId: 'su-hesapey25',
-    storageBucket: 'su-hesapey25.firebasestorage.app',
+    apiKey: 'AIzaSyBb68YgqKK-XEPN1A98ErPtyXORnB0Q3Ds',
+    appId: '1:500049529780:ios:54c2728b73975a8e1fc0e1',
+    messagingSenderId: '500049529780',
+    projectId: 'al-mazhar25',
+    storageBucket: 'al-mazhar25.firebasestorage.app',
     iosBundleId: 'com.example.suHesapey25',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyAf6T03nVAdTP_0s6pwWi8yFZ8HCmy-v18',
-    appId: '1:724264872819:web:64d7b238cf46d189ec3306',
-    messagingSenderId: '724264872819',
-    projectId: 'su-hesapey25',
-    authDomain: 'su-hesapey25.firebaseapp.com',
-    storageBucket: 'su-hesapey25.firebasestorage.app',
-    measurementId: 'G-N5XGCE0115',
+    apiKey: 'AIzaSyD12BAUezYVZcPHA2wu2Ii_80ladgp2jTk',
+    appId: '1:500049529780:web:cc4bb13e1a7098571fc0e1',
+    messagingSenderId: '500049529780',
+    projectId: 'al-mazhar25',
+    authDomain: 'al-mazhar25.firebaseapp.com',
+    storageBucket: 'al-mazhar25.firebasestorage.app',
+    measurementId: 'G-C9L8CV582S',
   );
 
 }

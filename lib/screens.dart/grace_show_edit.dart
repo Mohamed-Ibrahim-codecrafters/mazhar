@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 import 'package:su_hesapey25/screens.dart/go_grace.dart';
 
 class GraceShowEdit extends StatefulWidget {
@@ -25,6 +26,7 @@ class _GraceShowEditState extends State<GraceShowEdit> {
   late TextEditingController specificationsController;
   late TextEditingController ownerController;
   late TextEditingController notesController;
+  late TextEditingController idNumberController; // المتحكم الجديد لرقم الهوية
 
   bool isEditing = false;
   bool isSaving = false;
@@ -55,6 +57,11 @@ class _GraceShowEditState extends State<GraceShowEdit> {
     notesController = TextEditingController(
       text: widget.carDetails["الملاحظات"] ?? "",
     );
+    idNumberController = TextEditingController(
+      // تهيئة المتحكم الجديد
+      text:
+          widget.carDetails["رقم الهوية"] ?? widget.carDetails["search"] ?? "",
+    );
   }
 
   @override
@@ -65,6 +72,7 @@ class _GraceShowEditState extends State<GraceShowEdit> {
     specificationsController.dispose();
     ownerController.dispose();
     notesController.dispose();
+    idNumberController.dispose(); // التخلص من المتحكم الجديد
     super.dispose();
   }
 
@@ -93,6 +101,7 @@ class _GraceShowEditState extends State<GraceShowEdit> {
             "specifications": specificationsController.text,
             "owner": ownerController.text,
             "notes": notesController.text,
+            "search": idNumberController.text, // حفظ رقم الهوية في حقل search
           });
 
       setState(() {
@@ -102,14 +111,10 @@ class _GraceShowEditState extends State<GraceShowEdit> {
       });
 
       Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => Go_grace()),
-          );
-        }
+        if (mounted) Navigator.of(context, rootNavigator: true).pop();
       });
     } catch (e) {
+      print('حدث خطأ أثناء الحفظ: $e');
       setState(() => isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("❌ حدث خطأ أثناء حفظ التعديلات: $e")),
@@ -127,15 +132,18 @@ class _GraceShowEditState extends State<GraceShowEdit> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: const Text('تفاصيل المهلة'),
+        title: const Text(
+          'تفاصيل المهلة',
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontSize: 30,
+            color: Colors.yellow,
+          ),
+        ),
         backgroundColor: Colors.blue.shade800,
         foregroundColor: Colors.white,
         actions: [
           IconButton(icon: const Icon(Icons.edit), onPressed: _toggleEditing),
-          // IconButton(
-          //   icon: const Icon(Icons.delete, color: Colors.red),
-          //   onPressed: widget.moveToExpired,
-          // ),
         ],
       ),
       body: Stack(
@@ -145,6 +153,10 @@ class _GraceShowEditState extends State<GraceShowEdit> {
             child: Column(
               children: [
                 _buildEditableRow("اسم العميل", customerNameController),
+                _buildEditableRow(
+                  "رقم الهوية",
+                  idNumberController,
+                ), // الخانة الجديدة
                 _buildEditableRow("نوع السيارة", carTypeController),
                 _buildEditableRow("الموديل", modelController),
                 _buildEditableRow("المواصفات", specificationsController),
@@ -181,7 +193,10 @@ class _GraceShowEditState extends State<GraceShowEdit> {
                       ),
                       child: Text(
                         isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات',
-                        style: const TextStyle(fontSize: 18),
+                        style: const TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ),
@@ -225,7 +240,8 @@ class _GraceShowEditState extends State<GraceShowEdit> {
                     const Text(
                       'تم حفظ التعديلات بنجاح!',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontFamily: 'Amiri',
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: Colors.green,
                       ),
@@ -233,8 +249,8 @@ class _GraceShowEditState extends State<GraceShowEdit> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'جاري التوجيه إلى صفحة ادارة المهلة...',
-                      style: TextStyle(fontSize: 16),
+                      'جاري التوجيه إلى صفحة العميل مرة اخرى...',
+                      style: TextStyle(fontFamily: 'Amiri', fontSize: 14),
                     ),
                   ],
                 ),
@@ -254,7 +270,11 @@ class _GraceShowEditState extends State<GraceShowEdit> {
             flex: 2,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontFamily: 'Amiri',
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           Expanded(
@@ -311,14 +331,28 @@ class _GraceShowEditState extends State<GraceShowEdit> {
     return rows;
   }
 
+  String formatNumber(dynamic value) {
+    try {
+      final number =
+          value is num ? value : double.tryParse(value.toString()) ?? 0;
+      return NumberFormat('#,###', 'ar').format(number);
+    } catch (e) {
+      return '0';
+    }
+  }
+
   TableCell _buildTableCell(String text, {bool isHeader = false}) {
+    final isNumeric = double.tryParse(text) != null;
+    final displayText = isNumeric && !isHeader ? formatNumber(text) : text;
+
     return TableCell(
       child: Padding(
         padding: const EdgeInsets.all(10.0),
         child: Text(
-          text,
+          displayText,
           style: TextStyle(
-            fontSize: isHeader ? 20 : 22,
+            fontFamily: 'Amiri',
+            fontSize: isHeader ? 16 : 14,
             fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
             color: isHeader ? Colors.blue.shade800 : Colors.black,
           ),
