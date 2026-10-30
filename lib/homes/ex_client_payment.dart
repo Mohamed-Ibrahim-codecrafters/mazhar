@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:su_hesapey25/homes/ex_client_details_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ExClientPayment extends StatefulWidget {
   final DocumentSnapshot client;
@@ -196,14 +197,261 @@ class _PaymentsPageState extends State<ExClientPayment> {
     }
   }
 
+  // Future<void> _savePayments() async {
+  //   if (_isSaving) return;
+  //   setState(() => _isSaving = true);
+
+  //   try {
+  //     final batch = FirebaseFirestore.instance.batch();
+  //     final paymentsRef = FirebaseFirestore.instance
+  //         .collection('ex-clients')
+  //         .doc(widget.client.id)
+  //         .collection('payments');
+
+  //     // حذف المدفوعات القديمة أولاً
+  //     final oldPayments = await paymentsRef.get();
+  //     for (var doc in oldPayments.docs) {
+  //       batch.delete(doc.reference);
+  //     }
+
+  //     // حفظ المدفوعات الجديدة
+  //     for (var payment in _payments) {
+  //       final docRef = paymentsRef.doc();
+  //       final paidAmount =
+  //           payment['paymentAmountController'].text.isEmpty
+  //               ? null
+  //               : double.tryParse(
+  //                 payment['paymentAmountController'].text.replaceAll(',', ''),
+  //               );
+
+  //       batch.set(docRef, {
+  //         'serial': payment['serial'],
+  //         'dueDate': payment['dueDate'],
+  //         'paymentAmount': payment['paymentAmount'],
+  //         'isPaid': payment['isPaid'],
+  //         'paymentDate': payment['paymentDate'],
+  //         'paidAmount': paidAmount,
+  //         'remainingAmount':
+  //             paidAmount != null
+  //                 ? payment['paymentAmount'] - paidAmount
+  //                 : null, // لا تحفظ قيمة للمتبقي إذا لم يكن هناك سداد
+  //         'fixedAmount': payment['fixedAmount'],
+  //         'additionalAmount': payment['additionalAmount'],
+  //         'notes': payment['notes'],
+  //         'createdAt': FieldValue.serverTimestamp(),
+  //       });
+  //     }
+
+  //     // تحديث المستند الرئيسي
+  //     batch.update(widget.client.reference, {
+  //       'totalPaid': _totalPaid,
+  //       'totalRemaining': _totalRemaining,
+  //       'totalFixed': _totalFixed,
+  //       'totalAdditional': _totalAdditional,
+  //       'lastUpdated': FieldValue.serverTimestamp(),
+  //     });
+
+  //     await batch.commit();
+
+  //     setState(() {
+  //       _isSaving = false;
+  //       _showSuccessDialog = true;
+  //     });
+
+  //     Future.delayed(const Duration(seconds: 2), () {
+  //       if (mounted) setState(() => _showSuccessDialog = false);
+  //     });
+  //   } catch (e) {
+  //     setState(() => _isSaving = false);
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(content: Text('خطأ في حفظ البيانات: ${e.toString()}')),
+  //     );
+  //   }
+  // }
   Future<void> _savePayments() async {
     if (_isSaving) return;
+
+    // ✅ الاختيار الافتراضي: حفظ + إرسال تنبيه
+    String selectedAction = 'save_with_notify';
+
+    // ✅ فحص رقم الجوال
+    final String rawPhoneCheck =
+        (widget.client['phone'] ?? '').toString().trim();
+    final bool hasPhone = rawPhoneCheck.isNotEmpty;
+
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text(
+                'حفظ التعديلات',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'اختر طريقة الحفظ:',
+                      style: TextStyle(
+                        fontFamily: 'Amiri',
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // ✅ حفظ فقط
+                    RadioListTile<String>(
+                      value: 'save_only',
+                      groupValue: selectedAction,
+                      onChanged: (value) {
+                        setDialogState(() {
+                          selectedAction = value!;
+                        });
+                      },
+                      title: const Text(
+                        'حفظ فقط',
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      secondary: const Icon(Icons.save, color: Colors.blue),
+                      activeColor: Colors.blue,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+
+                    // ✅ حفظ + إرسال تنبيه
+                    RadioListTile<String>(
+                      value: 'save_with_notify',
+                      groupValue: selectedAction,
+                      onChanged: (value) {
+                        setDialogState(() {
+                          selectedAction = value!;
+                        });
+                      },
+                      title: const Text(
+                        'حفظ مع إرسال تنبيه للعميل',
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'سيتم إرسال رسالة واتساب للعميل',
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
+                      secondary: const Icon(
+                        Icons.notifications_active,
+                        color: Colors.green,
+                      ),
+                      activeColor: Colors.green,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+
+                    // ✅ تحذير لو مفيش رقم
+                    if (selectedAction == 'save_with_notify' && !hasPhone) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.orange[50],
+                          border: Border.all(color: Colors.orange),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: Colors.orange,
+                              size: 20,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '⚠️ رقم الجوال غير مسجل - سيتم الحفظ فقط',
+                                style: TextStyle(
+                                  fontFamily: 'Amiri',
+                                  fontSize: 12,
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actionsAlignment: MainAxisAlignment.spaceAround,
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, null),
+                  child: const Text(
+                    'إلغاء',
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 16,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(dialogContext, selectedAction);
+                  },
+                  child: const Text(
+                    'تنفيذ',
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: 16,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (result == null) return;
+
+    // ✅ 1) عملية الحفظ
     setState(() => _isSaving = true);
 
     try {
       final batch = FirebaseFirestore.instance.batch();
       final paymentsRef = FirebaseFirestore.instance
-          .collection('ex-clients')
+          .collection('ex-clients') // ← كوليكشن العملاء المنتهيين
           .doc(widget.client.id)
           .collection('payments');
 
@@ -231,9 +479,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
           'paymentDate': payment['paymentDate'],
           'paidAmount': paidAmount,
           'remainingAmount':
-              paidAmount != null
-                  ? payment['paymentAmount'] - paidAmount
-                  : null, // لا تحفظ قيمة للمتبقي إذا لم يكن هناك سداد
+              paidAmount != null ? payment['paymentAmount'] - paidAmount : null,
           'fixedAmount': payment['fixedAmount'],
           'additionalAmount': payment['additionalAmount'],
           'notes': payment['notes'],
@@ -257,6 +503,11 @@ class _PaymentsPageState extends State<ExClientPayment> {
         _showSuccessDialog = true;
       });
 
+      // ✅ 2) لو اختار "حفظ مع إرسال تنبيه" - ابعت واتساب
+      if (result == 'save_with_notify') {
+        await _sendWhatsAppNotification();
+      }
+
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) setState(() => _showSuccessDialog = false);
       });
@@ -265,6 +516,107 @@ class _PaymentsPageState extends State<ExClientPayment> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('خطأ في حفظ البيانات: ${e.toString()}')),
       );
+    }
+  }
+
+  // ✅ دالة إرسال رسالة واتساب للعميل (أرقام سعودية)
+  Future<void> _sendWhatsAppNotification() async {
+    try {
+      // ✅ اقرأ الرقم مباشرة من Firestore (أضمن طريقة)
+      String rawPhone = "";
+
+      try {
+        final doc =
+            await FirebaseFirestore.instance
+                .collection('ex-clients') // ← كوليكشن العملاء المنتهيين
+                .doc(widget.client.id)
+                .get();
+
+        if (doc.exists) {
+          final data = doc.data()!;
+          rawPhone = (data["phone"] ?? "").toString().trim();
+          print("📱 الرقم من Firestore: $rawPhone");
+        }
+      } catch (e) {
+        print("❌ خطأ في قراءة الرقم من Firestore: $e");
+      }
+
+      // ✅ احتياطي: لو مفيش في Firestore، دور في widget.client
+      if (rawPhone.isEmpty) {
+        rawPhone = (widget.client['phone'] ?? '').toString().trim();
+        print("📱 الرقم من widget.client: $rawPhone");
+      }
+
+      if (rawPhone.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                '⚠️ رقم الجوال غير مسجل في قاعدة البيانات',
+                style: TextStyle(fontFamily: 'Amiri'),
+              ),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+
+      // ✅ تنضيف الرقم
+      String phone = rawPhone.replaceAll(RegExp(r'[^\d]'), '').trim();
+
+      // ✅ شيل الصفر من الأول لو موجود
+      if (phone.startsWith('0')) {
+        phone = phone.substring(1);
+      }
+
+      // ✅ كود الدولة السعودي = 966
+      const String countryCode = '966';
+      if (!phone.startsWith(countryCode)) {
+        phone = '$countryCode$phone';
+      }
+
+      print("📱 الرقم النهائي: $phone");
+
+      // ✅ نص الرسالة
+      const String message =
+          'عزيزى العميل ..... تم تحديث سداد الايجار الخاص بكم ؛ يمكنكم مراجعة ذلك الرابط للتاكد:\n'
+          'https://al-mazhar25.web.app/';
+
+      // ✅ بناء رابط الواتساب
+      final String whatsappUrl =
+          'https://wa.me/$phone?text=${Uri.encodeComponent(message)}';
+
+      final Uri uri = Uri.parse(whatsappUrl);
+
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw Exception('Could not launch WhatsApp');
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              '✅ تم فتح واتساب مع الرسالة الجاهزة',
+              style: TextStyle(fontFamily: 'Amiri'),
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      print("❌ خطأ في إرسال الواتساب: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '⚠️ لم نتمكن من فتح واتساب: $e',
+              style: const TextStyle(fontFamily: 'Amiri'),
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
     }
   }
 
@@ -455,18 +807,75 @@ class _PaymentsPageState extends State<ExClientPayment> {
     }
 
     return Scaffold(
+      // appBar: AppBar(
+      //   leading: BackButton(color: Colors.white),
+      //   backgroundColor: const Color(0xFF1E3A8A),
+      //   title: Text(
+      //     'سجل دفعات: $clientName',
+      //     style: TextStyle(color: Colors.yellow, fontFamily: 'Amiri'),
+      //   ),
+      //   centerTitle: true,
+      //   actions: [
+      //     IconButton(
+      //       icon: const Icon(Icons.person),
+      //       color: Colors.white,
+      //       onPressed: () {
+      //         Navigator.push(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder:
+      //                 (context) => ExClientDetailsPage(client: widget.client),
+      //           ),
+      //         );
+      //       },
+      //     ),
+      //   ],
+      // ),
       appBar: AppBar(
-        leading: BackButton(color: Colors.white),
+        leading: const BackButton(color: Colors.white),
         backgroundColor: const Color(0xFF1E3A8A),
         title: Text(
           'سجل دفعات: $clientName',
-          style: TextStyle(color: Colors.yellow, fontFamily: 'Amiri'),
+          style: const TextStyle(color: Colors.yellow, fontFamily: 'Amiri'),
         ),
         centerTitle: true,
         actions: [
+          // زر الحفظ
+          IconButton(
+            icon:
+                _isSaving
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : const Icon(Icons.save),
+            color: Colors.white,
+            tooltip: 'حفظ',
+            onPressed: _isSaving ? null : _savePayments,
+          ),
+          // زر الإضافة
+          IconButton(
+            icon: const Icon(Icons.add),
+            color: Colors.white,
+            tooltip: 'إضافة دفعة',
+            onPressed: _addNewPayment,
+          ),
+          // زر النقل للمؤرشفة
+          IconButton(
+            icon: const Icon(Icons.archive),
+            color: Colors.white,
+            tooltip: 'نقل للمؤرشفة',
+            onPressed: _moveToExpiredPayments,
+          ),
+          // زر تفاصيل العميل
           IconButton(
             icon: const Icon(Icons.person),
             color: Colors.white,
+            tooltip: 'تفاصيل العميل',
             onPressed: () {
               Navigator.push(
                 context,
@@ -1001,35 +1410,35 @@ class _PaymentsPageState extends State<ExClientPayment> {
             ),
         ],
       ),
-      floatingActionButton: Wrap(
-        direction: Axis.vertical,
-        spacing: 16,
-        children: [
-          FloatingActionButton(
-            mini: true,
-            onPressed: _savePayments,
-            child:
-                _isSaving
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Icon(Icons.save),
-            backgroundColor: _isSaving ? Colors.grey : Colors.blue.shade800,
-          ),
-          FloatingActionButton(
-            mini: true,
-            onPressed: _addNewPayment,
-            heroTag: 'add_payment',
-            child: const Icon(Icons.add),
-            backgroundColor: const Color.fromARGB(255, 32, 120, 35),
-          ),
-          FloatingActionButton(
-            mini: true,
-            onPressed: _moveToExpiredPayments,
-            heroTag: 'move_to_expired',
-            child: const Icon(Icons.archive),
-            backgroundColor: const Color.fromARGB(255, 48, 218, 99),
-          ),
-        ],
-      ),
+      // floatingActionButton: Wrap(
+      //   direction: Axis.vertical,
+      //   spacing: 16,
+      //   children: [
+      //     FloatingActionButton(
+      //       mini: true,
+      //       onPressed: _savePayments,
+      //       child:
+      //           _isSaving
+      //               ? const CircularProgressIndicator(color: Colors.white)
+      //               : const Icon(Icons.save),
+      //       backgroundColor: _isSaving ? Colors.grey : Colors.blue.shade800,
+      //     ),
+      //     FloatingActionButton(
+      //       mini: true,
+      //       onPressed: _addNewPayment,
+      //       heroTag: 'add_payment',
+      //       child: const Icon(Icons.add),
+      //       backgroundColor: const Color.fromARGB(255, 32, 120, 35),
+      //     ),
+      //     FloatingActionButton(
+      //       mini: true,
+      //       onPressed: _moveToExpiredPayments,
+      //       heroTag: 'move_to_expired',
+      //       child: const Icon(Icons.archive),
+      //       backgroundColor: const Color.fromARGB(255, 48, 218, 99),
+      //     ),
+      //   ],
+      // ),
     );
   }
 }

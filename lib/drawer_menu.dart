@@ -12,6 +12,7 @@ import 'package:su_hesapey25/screens.dart/go_installment.dart';
 import 'package:su_hesapey25/screens.dart/go_loans.dart';
 import 'package:su_hesapey25/screens.dart/go_sold.dart';
 import 'package:su_hesapey25/screens.dart/house_expenses_screen.dart';
+import 'package:su_hesapey25/screens.dart/reports_dashboard.dart';
 import 'package:su_hesapey25/screens.dart/salary_screen.dart';
 import 'package:su_hesapey25/screens.dart/showroom_account_screen.dart';
 import 'package:su_hesapey25/screens.dart/summary_screen.dart';
@@ -22,8 +23,8 @@ class DrawerMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      child: Container(
-        color: Color(0xFF1E3A8A), // لون أزرق احترافي للخلفية
+      child: Material(
+        color: const Color(0xFF1E3A8A), // لون أزرق احترافي للخلفية
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
@@ -85,18 +86,30 @@ class DrawerMenu extends StatelessWidget {
               Icons.payments,
             ),
             _buildDrawerItem(context, 'المهلة', Go_grace(), Icons.timer),
-            _buildDrawerItem(context, 'النقدى', Go_Cash(), Icons.money),
             _buildDrawerItem(
               context,
-              'المهلة المنتهية',
-              ExpiredGrceCustomer(),
-              Icons.access_time,
+              'القروض',
+              Go_Loans(),
+              Icons.account_balance,
             ),
+            _buildDrawerItem(context, 'النقدى', Go_Cash(), Icons.money),
+            // _buildDrawerItem(
+            //   context,
+            //   'المهلة المنتهية',
+            //   ExpiredGrceCustomer(),
+            //   Icons.access_time,
+            // ),
+            // _buildDrawerItem(
+            //   context,
+            //   'الأقساط المنتهية',
+            //   Expiredinstallmentscustomersscreen(),
+            //   Icons.done_all,
+            // ),
             _buildDrawerItem(
               context,
-              'الأقساط المنتهية',
-              Expiredinstallmentscustomersscreen(),
-              Icons.done_all,
+              'السيارات الموجودة',
+              AvailableCarsScreen(),
+              Icons.directions_car,
             ),
             _buildDrawerItem(
               context,
@@ -106,9 +119,9 @@ class DrawerMenu extends StatelessWidget {
             ),
             _buildDrawerItem(
               context,
-              'السيارات الموجودة',
-              AvailableCarsScreen(),
-              Icons.directions_car,
+              'الراتب',
+              SalaryScreen(),
+              Icons.attach_money,
             ),
             _buildDrawerItem(
               context,
@@ -128,17 +141,13 @@ class DrawerMenu extends StatelessWidget {
               SummaryScreen(),
               Icons.insert_chart,
             ),
+
+            SizedBox(height: 5),
             _buildDrawerItem(
               context,
-              'القروض',
-              Go_Loans(),
-              Icons.account_balance,
-            ),
-            _buildDrawerItem(
-              context,
-              'الراتب',
-              SalaryScreen(),
-              Icons.attach_money,
+              'تقارير برنامج الاقساط',
+              IReportsDashboard(),
+              Icons.picture_as_pdf,
             ),
             SizedBox(height: 20),
             _buildDrawerItem(

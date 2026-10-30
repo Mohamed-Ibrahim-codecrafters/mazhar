@@ -121,6 +121,37 @@ class DashboardScreen extends StatelessWidget {
                           const Color.fromARGB(255, 115, 44, 128),
                         ),
                   ),
+                  FutureBuilder<QuerySnapshot>(
+                    future:
+                        FirebaseFirestore.instance
+                            .collection("m_installments")
+                            .get(),
+                    builder:
+                        (context, snapshot) => _buildInstallmentCard(
+                          context,
+                          snapshot,
+                          'الأقساط المتعثرة',
+                          Icons.attach_money,
+                          Colors.black,
+                          Color.fromARGB(255, 22, 102, 143),
+                        ),
+                  ),
+                  // المهلة المنتهية
+                  FutureBuilder<QuerySnapshot>(
+                    future:
+                        FirebaseFirestore.instance
+                            .collection("m_grace_periods")
+                            .get(),
+                    builder:
+                        (context, snapshot) => _buildGracePeriodCard(
+                          context,
+                          snapshot,
+                          'المهلة المتعثرة',
+                          Icons.timer_off,
+                          Colors.black,
+                          const Color.fromARGB(255, 201, 186, 50),
+                        ),
+                  ),
 
                   // المبيعات
                   FutureBuilder(

@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pdfLib;
 import 'package:printing/printing.dart';
 import 'package:flutter/services.dart';
+import 'package:su_hesapey25/screens.dart/thousands_separator_input_formatter.dart';
 
 class CashOperations extends StatefulWidget {
   CashOperations({super.key});
@@ -50,8 +51,19 @@ class _CashOperationsState extends State<CashOperations> {
       _editingDocId = doc.id;
       _editControllers.clear();
       data.forEach((key, value) {
+        final isMoneyField = {
+          'purchase_value',
+          'purchase_expenses',
+          'sale_value',
+          'sale_expenses',
+        }.contains(key);
         _editControllers[key] = TextEditingController(
-          text: value?.toString() ?? '',
+          text:
+              isMoneyField
+                  ? NumberFormat('#,##0.##', 'en_US').format(
+                    parseFormattedNumber(value?.toString()),
+                  )
+                  : value?.toString() ?? '',
         );
       });
     });
@@ -67,16 +79,15 @@ class _CashOperationsState extends State<CashOperations> {
   Future<void> _saveChanges(String docId) async {
     try {
       final quantity =
-          double.tryParse(_editControllers['quantity']?.text ?? '0') ?? 0;
+      parseFormattedNumber(_editControllers['quantity']?.text);
       final purchaseValue =
-          double.tryParse(_editControllers['purchase_value']?.text ?? '0') ?? 0;
+          parseFormattedNumber(_editControllers['purchase_value']?.text);
       final purchaseExpenses =
-          double.tryParse(_editControllers['purchase_expenses']?.text ?? '0') ??
-          0;
+          parseFormattedNumber(_editControllers['purchase_expenses']?.text);
       final saleValue =
-          double.tryParse(_editControllers['sale_value']?.text ?? '0') ?? 0;
+          parseFormattedNumber(_editControllers['sale_value']?.text);
       final saleExpenses =
-          double.tryParse(_editControllers['sale_expenses']?.text ?? '0') ?? 0;
+      parseFormattedNumber(_editControllers['sale_expenses']?.text);
 
       final updatedData = {
         'car_name': _editControllers['car_name']?.text ?? '',
@@ -645,6 +656,15 @@ class _CashOperationsState extends State<CashOperations> {
               ),
               keyboardType:
                   isNumber ? TextInputType.number : TextInputType.text,
+              inputFormatters:
+                  {
+                        'purchase_value',
+                        'purchase_expenses',
+                        'sale_value',
+                        'sale_expenses',
+                      }.contains(fieldKey)
+                      ? [ThousandsSeparatorInputFormatter()]
+                      : const [],
             ),
           ),
         ],
@@ -1748,6 +1768,36 @@ class _CashOperationsState extends State<CashOperations> {
         backgroundColor: Colors.blue.shade800,
         iconTheme: const IconThemeData(color: Colors.white),
         leading: BackButton(color: Colors.white),
+        actions: [
+          // زر إنشاء PDF
+          IconButton(
+            icon:
+                _isGeneratingPdf
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : const Icon(Icons.picture_as_pdf),
+            color: Colors.white,
+            iconSize: 30,
+            tooltip: 'إنشاء PDF لجميع العمليات النقدية',
+            onPressed:
+                _isGeneratingPdf
+                    ? null
+                    : () async {
+                      final query =
+                          await FirebaseFirestore.instance
+                              .collection('cash')
+                              .orderBy('timestamp', descending: false)
+                              .get();
+                      await generateCashOperationsPDF(query.docs);
+                    },
+          ),
+        ],
       ),
       body: Stack(
         children: [
@@ -1842,7 +1892,7 @@ class _CashOperationsState extends State<CashOperations> {
                           }
 
                           return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               _buildStatItem(
                                 'إجمالي عدد العمليات',
@@ -1984,33 +2034,33 @@ class _CashOperationsState extends State<CashOperations> {
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        mini: true,
-        onPressed:
-            _isGeneratingPdf
-                ? null
-                : () async {
-                  final query =
-                      await FirebaseFirestore.instance
-                          .collection('cash')
-                          .orderBy(
-                            'timestamp',
-                            descending: false,
-                          ) // الأقدم أولاً
-                          .get();
-                  await generateCashOperationsPDF(query.docs);
-                },
-        child: const Icon(Icons.picture_as_pdf),
-        backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.red,
-        tooltip: 'إنشاء PDF لجميع العمليات النقدية',
-      ),
+      // floatingActionButton: FloatingActionButton(
+      //   mini: true,
+      //   onPressed:
+      //       _isGeneratingPdf
+      //           ? null
+      //           : () async {
+      //             final query =
+      //                 await FirebaseFirestore.instance
+      //                     .collection('cash')
+      //                     .orderBy(
+      //                       'timestamp',
+      //                       descending: false,
+      //                     ) // الأقدم أولاً
+      //                     .get();
+      //             await generateCashOperationsPDF(query.docs);
+      //           },
+      //   child: const Icon(Icons.picture_as_pdf),
+      //   backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.red,
+      //   tooltip: 'إنشاء PDF لجميع العمليات النقدية',
+      // ),
     );
   }
 
   String formatNumber(dynamic value) {
     if (value == null) return '-';
 
-    final numberFormat = NumberFormat('#,##0.##', 'ar');
+    final numberFormat = NumberFormat('#,##0.##', 'en_US');
 
     try {
       if (value is num) {

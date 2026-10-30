@@ -1078,6 +1078,37 @@ class _UnsoldLandsPageState extends State<UnsoldLandsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        // centerTitle: true,
+        // title: const Text(
+        //   'سجل الأراضي',
+        //   style: TextStyle(
+        //     fontSize: 30,
+        //     color: Colors.yellow,
+        //     fontFamily: 'Amiri',
+        //   ),
+        // ),
+        // backgroundColor: const Color(0xFF1E3A8A),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          // زر إضافة أرض
+          IconButton(
+            icon: const Icon(Icons.add),
+            color: Colors.green,
+            iconSize: 30,
+            tooltip: 'إضافة أرض',
+            onPressed: _showAddLandDialog,
+          ),
+          // زر إنشاء PDF
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf),
+            iconSize: 30,
+            color: Colors.red,
+            tooltip: 'إنشاء PDF للأراضي',
+            onPressed: _generatensLandsPdf,
+          ),
+        ],
+      ),
       body:
           _isLoading
               ? const Center(child: CircularProgressIndicator())
@@ -1093,24 +1124,24 @@ class _UnsoldLandsPageState extends State<UnsoldLandsPage> {
                   ),
                 ),
               ),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          FloatingActionButton(
-            mini: true,
-            onPressed: _showAddLandDialog,
-            backgroundColor: Colors.green,
-            child: const Icon(Icons.add),
-          ),
-          SizedBox(height: 8),
-          FloatingActionButton(
-            mini: true,
-            onPressed: _generatensLandsPdf,
-            backgroundColor: Colors.red,
-            child: const Icon(Icons.picture_as_pdf),
-          ),
-        ],
-      ),
+      // floatingActionButton: Column(
+      //   mainAxisAlignment: MainAxisAlignment.end,
+      //   children: [
+      //     FloatingActionButton(
+      //       mini: true,
+      //       onPressed: _showAddLandDialog,
+      //       backgroundColor: Colors.green,
+      //       child: const Icon(Icons.add),
+      //     ),
+      //     SizedBox(height: 8),
+      //     FloatingActionButton(
+      //       mini: true,
+      //       onPressed: _generatensLandsPdf,
+      //       backgroundColor: Colors.red,
+      //       child: const Icon(Icons.picture_as_pdf),
+      //     ),
+      //   ],
+      // ),
     );
   }
 }
@@ -1213,14 +1244,14 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
             border: TableBorder.all(color: Colors.black),
             columnWidths: const {
               0: FixedColumnWidth(120), // السعر
-              1: FixedColumnWidth(200), // موقع الأرض
+              1: FixedColumnWidth(250), // موقع الأرض
               2: FixedColumnWidth(120), // المصروفات
               3: FixedColumnWidth(120), // الصافي
               4: FixedColumnWidth(120), // تاريخ الشراء
               5: FixedColumnWidth(120), // البيع
               6: FixedColumnWidth(120), // تاريخ البيع
               7: FixedColumnWidth(120), // مجموع الربح
-              8: FixedColumnWidth(140), // الإجراءات
+              8: FixedColumnWidth(200), // الإجراءات
             },
             children: [
               // Header Row
@@ -1365,6 +1396,11 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                                 ? TextField(
                                   controller: _controllers['price'],
                                   textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
@@ -1389,6 +1425,11 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                                 ? TextField(
                                   controller: _controllers['location'],
                                   textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
                                     contentPadding: EdgeInsets.symmetric(
@@ -1398,7 +1439,10 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                                 )
                                 : Text(
                                   land['location'],
-                                  style: const TextStyle(fontFamily: 'Amiri'),
+                                  style: const TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 12,
+                                  ),
                                   textAlign: TextAlign.center,
                                 ),
                       ),
@@ -1412,6 +1456,11 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                                 ? TextField(
                                   controller: _controllers['expenses'],
                                   textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
@@ -1447,6 +1496,11 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                                 ? TextField(
                                   controller: _controllers['purchaseDate'],
                                   textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
                                     contentPadding: EdgeInsets.symmetric(
@@ -1470,6 +1524,11 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                                 ? TextField(
                                   controller: _controllers['salePrice'],
                                   textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
@@ -1496,6 +1555,11 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                                 ? TextField(
                                   controller: _controllers['saleDate'],
                                   textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Amiri',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
                                     contentPadding: EdgeInsets.symmetric(
@@ -2131,6 +2195,45 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          // زر الحفظ (يظهر فقط عند التعديل)
+          if (_editingIndex != null)
+            IconButton(
+              icon:
+                  _isSaving
+                      ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                      : const Icon(Icons.save),
+              color: Colors.green,
+              tooltip: 'حفظ',
+              iconSize: 30,
+              onPressed: _isSaving ? null : () => _saveLand(_editingIndex!),
+            ),
+          // زر إنشاء PDF
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf),
+            color: Colors.red,
+            iconSize: 30,
+            tooltip: 'إنشاء PDF للأراضي',
+            onPressed: _generateLandsPdf,
+          ),
+          // زر الإضافة (كان معطّلاً - يمكنك تفعيله إذا أردت)
+          // IconButton(
+          //   icon: const Icon(Icons.add),
+          //   color: Colors.white,
+          //   tooltip: 'إضافة أرض',
+          //   onPressed: _showAddLandDialog,
+          // ),
+        ],
+      ),
       body:
           _isLoading
               ? const Center(child: CircularProgressIndicator())
@@ -2152,40 +2255,34 @@ class _SoldLandsPageState extends State<SoldLandsPage> {
                   ),
                 ],
               ),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          FloatingActionButton(
-            mini: true,
-            heroTag: 'pdfButton',
-            onPressed: _generateLandsPdf,
-            backgroundColor: Colors.red,
-            child: const Icon(Icons.picture_as_pdf),
-          ),
-          const SizedBox(height: 10),
-          if (_editingIndex != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: FloatingActionButton(
-                heroTag: 'saveButton',
-                onPressed: _isSaving ? null : () => _saveLand(_editingIndex!),
-                backgroundColor: _isSaving ? Colors.grey : Colors.blue,
-                child:
-                    _isSaving
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Icon(Icons.save),
-              ),
-            ),
-          // FloatingActionButton(
-          //   mini: true,
-          //   heroTag: 'addButton',
-          //   onPressed: _showAddLandDialog,
-          //   backgroundColor: Colors.green,
-          //   child: const Icon(Icons.add),
-          // ),
-        ],
-      ),
+      // floatingActionButton: Column(
+      //   mainAxisAlignment: MainAxisAlignment.end,
+      //   crossAxisAlignment: CrossAxisAlignment.end,
+      //   children: [
+      //     FloatingActionButton(
+      //       mini: true,
+      //       heroTag: 'pdfButton',
+      //       onPressed: _generateLandsPdf,
+      //       backgroundColor: Colors.red,
+      //       child: const Icon(Icons.picture_as_pdf),
+      //     ),
+      //     const SizedBox(height: 10),
+      //     if (_editingIndex != null)
+      //       Padding(
+      //         padding: const EdgeInsets.only(bottom: 10),
+      //         child: FloatingActionButton(
+      //           heroTag: 'saveButton',
+      //           onPressed: _isSaving ? null : () => _saveLand(_editingIndex!),
+      //           backgroundColor: _isSaving ? Colors.grey : Colors.blue,
+      //           child:
+      //               _isSaving
+      //                   ? const CircularProgressIndicator(color: Colors.white)
+      //                   : const Icon(Icons.save),
+      //         ),
+      //       ),
+
+      //   ],
+      // ),
     );
   }
 

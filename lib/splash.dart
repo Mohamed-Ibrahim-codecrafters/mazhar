@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:su_hesapey25/dashboard_screen.dart';
+import 'package:su_hesapey25/go_program.dart';
 
 import 'package:su_hesapey25/login.dart';
 
@@ -46,6 +48,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
           pageBuilder:
               // (context, animation, secondaryAnimation) => DashboardScreen(),
               (context, animation, secondaryAnimation) => LoginScreen(),
+          // (context, animation, secondaryAnimation) => GoProgram(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);
           },

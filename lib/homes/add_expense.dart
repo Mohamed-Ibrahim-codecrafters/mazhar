@@ -97,19 +97,35 @@ class _AddExpensePageState extends State<AddExpense> {
 
       if (!mounted) return;
 
+      // ✅ إظهار رسالة النجاح
       setState(() {
         _isSaving = false;
         _showSuccessMessage = true;
       });
 
-      await Future.delayed(const Duration(seconds: 2));
+      // ✅ الانتظار ثانيتين
+      await Future.delayed(const Duration(seconds: 1));
 
       if (!mounted) return;
 
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const MainScaffold()),
-        (route) => false,
+      // ✅ إخفاء الرسالة + تفريغ كل الحقول
+      setState(() {
+        _showSuccessMessage = false;
+        _propertyController.clear();
+        _amountController.clear();
+        _descriptionController.clear();
+        _notesController.clear();
+        _dateController.clear();
+        _selectedDate = null;
+      });
+
+      // ✅ إظهار رسالة SnackBar بسيطة للتأكيد (اختياري)
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم حفظ المصروف بنجاح ✅'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 2),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -122,6 +138,73 @@ class _AddExpensePageState extends State<AddExpense> {
       );
     }
   }
+  // Future<void> _saveExpenseToFirebase() async {
+  //   if (_isSaving || !mounted) return;
+
+  //   // التحقق من الحقول المطلوبة
+  //   if (_propertyController.text.isEmpty ||
+  //       _amountController.text.isEmpty ||
+  //       _descriptionController.text.isEmpty ||
+  //       _selectedDate == null) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(
+  //         content: Text('الرجاء ملء جميع الحقول المطلوبة'),
+  //         backgroundColor: Colors.red,
+  //       ),
+  //     );
+  //     return;
+  //   }
+
+  //   // التحقق من أن المبلغ رقم
+  //   if (double.tryParse(_amountController.text) == null) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(
+  //         content: Text('المبلغ يجب أن يكون رقماً'),
+  //         backgroundColor: Colors.red,
+  //       ),
+  //     );
+  //     return;
+  //   }
+
+  //   setState(() => _isSaving = true);
+
+  //   try {
+  //     await FirebaseFirestore.instance.collection('expenses').add({
+  //       'property': _propertyController.text,
+  //       'amount': double.parse(_amountController.text),
+  //       'description': _descriptionController.text,
+  //       'date': _selectedDate,
+  //       'notes': _notesController.text,
+  //       'timestamp': FieldValue.serverTimestamp(),
+  //     });
+
+  //     if (!mounted) return;
+
+  //     setState(() {
+  //       _isSaving = false;
+  //       _showSuccessMessage = true;
+  //     });
+
+  //     await Future.delayed(const Duration(seconds: 2));
+
+  //     if (!mounted) return;
+
+  //     Navigator.pushAndRemoveUntil(
+  //       context,
+  //       MaterialPageRoute(builder: (context) => const MainScaffold()),
+  //       (route) => false,
+  //     );
+  //   } catch (e) {
+  //     if (!mounted) return;
+  //     setState(() => _isSaving = false);
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(
+  //         content: Text("حدث خطأ أثناء الحفظ: $e"),
+  //         backgroundColor: Colors.red,
+  //       ),
+  //     );
+  //   }
+  // }
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -388,11 +471,6 @@ class _AddExpensePageState extends State<AddExpense> {
                         fontWeight: FontWeight.bold,
                         fontFamily: 'Amiri',
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'سيتم الانتقال الآن...',
-                      style: TextStyle(fontSize: 16),
                     ),
                   ],
                 ),

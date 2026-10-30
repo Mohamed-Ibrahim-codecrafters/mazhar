@@ -13,8 +13,9 @@ class GracePeriodScreen extends StatefulWidget {
 }
 
 class _GracePeriodScreenState extends State<GracePeriodScreen> {
+  // بيانات المهلة وبيانات العميل والكفيل.
   final List<TextEditingController> controllers = List.generate(
-    27, // تم زيادة العدد لإضافة خانة رقم الهوية
+    39,
     (index) => TextEditingController(),
   );
 
@@ -22,50 +23,138 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
   bool showSuccessDialog = false;
 
   final List<String> columnNames = [
-    "اسم العميل",
-    "نوع السيارة",
-    "الموديل",
-    "المواصفات",
-    "العدد",
-    "سعر السيارة",
-    "المبلغ الاجمالى",
-    "المالك",
-    "رقم الكمبيالة",
-    "تاريخ الكمبيالة",
-    "تاريخ الاستحقاق",
-    "مبلغ الكمبيالة",
-    "المقدم",
-    "الخصم",
-    "صافي الكمبيالة",
-    "عدد الاشهر",
-    "عدد الدفعات",
-    "المدة بالسنوات",
-    "إجمالي المدفوع",
-    "إجمالي المتبقي",
-    "إجمالي المستحق",
-    "الربح الشهرى",
-    "الربح السنوي",
-    "النسبة المئوية",
-    "اجمالى الربح",
-    "الملاحظات",
-    "رقم الهوية", // تمت إضافته هنا
+    "اسم العميل", // 0
+    "نوع السيارة", // 1
+    "الموديل", // 2
+    "المواصفات", // 3
+    "العدد", // 4
+    "سعر السيارة", // 5
+    "المبلغ الاجمالى", // 6
+    "المالك", // 7
+    "رقم الكمبيالة", // 8
+    "تاريخ الكمبيالة", // 9
+    "تاريخ الاستحقاق", // 10
+    "مبلغ الكمبيالة", // 11
+    "المقدم", // 12
+    "الخصم", // 13
+    "صافي الكمبيالة", // 14
+    "عدد الاشهر", // 15
+    "عدد الدفعات", // 16
+    "المدة بالسنوات", // 17
+    "إجمالي المدفوع", // 18
+    "إجمالي المتبقي", // 19
+    "إجمالي المستحق", // 20
+    "الربح الشهرى", // 21
+    "الربح السنوي", // 22
+    "النسبة المئوية", // 23
+    "اجمالى الربح", // 24
+    "الملاحظات", // 25
+    "رقم الهوية", // 26
+    "رقم الجوال", // 27 ✅ جديد
+    "اسم الكفيل", // 28 ✅ جديد
+    "رقم السجل", // 29 ✅ جديد
+    "رقم جوال الكفيل", // 30 ✅ جديد
+    "تاريخ السند", // 31 ✅ جديد
+    "تاريخ انتهاء السند", // 32
+    "شيك", // 33
+    "رهن", // 34
+    "تاريخ السند (الكفيل)", // 35
+    "تاريخ انتهاء السند (الكفيل)", // 36
+    "شيك", // 37
+    "رهن", // 38
   ];
+
+  // ✅ الحقول اللي هياخد عليها تنسيق الفواصل التلقائي
+  final List<int> _formattedFields = [
+    5,
+    6,
+    11,
+    12,
+    13,
+    14,
+    18,
+    19,
+    20,
+    21,
+    22,
+    24,
+  ];
+  final List<int> _optionalFields = [33, 34, 35, 37, 38];
 
   @override
   void initState() {
     super.initState();
-    controllers[4].addListener(_updateCalculatedFields);
-    controllers[5].addListener(_updateCalculatedFields);
-    controllers[11].addListener(_updateCalculatedFields);
-    controllers[12].addListener(_updateCalculatedFields);
-    controllers[13].addListener(_updateCalculatedFields);
-    controllers[15].addListener(_updateCalculatedFields);
+    controllers[4].addListener(_updateCalculatedFields); // العدد
+    controllers[5].addListener(_updateCalculatedFields); // سعر السيارة
+    controllers[11].addListener(_updateCalculatedFields); // مبلغ الكمبيالة
+    controllers[12].addListener(_updateCalculatedFields); // المقدم
+    controllers[13].addListener(_updateCalculatedFields); // الخصم
+    controllers[15].addListener(_updateCalculatedFields); // عدد الأشهر
+    controllers[31].addListener(() => _updateExpiryDate(31, 32));
+    controllers[35].addListener(() => _updateExpiryDate(35, 36));
     controllers[20].text = "0";
   }
 
   bool _isReadOnlyField(int index) {
-    final readOnlyFields = [6, 14, 17, 18, 19, 20, 21, 22, 23, 24];
+    // تواريخ انتهاء السند والقيم المحسوبة للقراءة فقط.
+    final readOnlyFields = [6, 14, 17, 18, 19, 20, 21, 22, 23, 24, 32, 36];
     return readOnlyFields.contains(index);
+  }
+
+  // ✅ دالة مساعدة لإزالة الفواصل قبل التحويل
+  double _parseNum(String text) {
+    if (text.isEmpty) return 0;
+    final cleaned = text
+        .replaceAll(',', '')
+        .replaceAll('٬', '')
+        .replaceAll('،', '')
+        .replaceAll(' ', '');
+    return double.tryParse(cleaned) ?? 0;
+  }
+
+  // ✅ تنسيق الأرقام بفواصل عربية بأقصى رقمين عشريين
+  String _formatNumber(dynamic value) {
+    try {
+      final number =
+          value is num ? value.toDouble() : _parseNum(value.toString());
+      return NumberFormat('#,##0.##', 'ar').format(number);
+    } catch (e) {
+      return '0';
+    }
+  }
+
+  // ✅ تعيين قيمة منسقة في controller معين
+  void _setFormattedValue(int index, double value) {
+    if (value == 0) {
+      controllers[index].text = '0';
+    } else {
+      controllers[index].text = _formatNumber(value);
+    }
+  }
+
+  // ✅ دالة حساب تاريخ انتهاء السند (4 سنوات كاملة من تاريخ السند)
+  void _updateExpiryDate(int bondDateIndex, int expiryDateIndex) {
+    final dateText = controllers[bondDateIndex].text;
+    if (dateText.isEmpty) {
+      controllers[expiryDateIndex].text = '';
+      return;
+    }
+
+    try {
+      final startDate = DateTime.parse(dateText);
+      final expiryDate = DateTime(
+        startDate.year + 4,
+        startDate.month,
+        startDate.day,
+      );
+      setState(() {
+        controllers[expiryDateIndex].text = DateFormat(
+          'yyyy-MM-dd',
+        ).format(expiryDate);
+      });
+    } catch (e) {
+      controllers[expiryDateIndex].text = '';
+    }
   }
 
   void saveGracePeriodData() async {
@@ -88,25 +177,39 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
       "promissory_note_date": controllers[9].text,
       "due_date": controllers[10].text,
       "notes": controllers[25].text,
-      "id_number": controllers[26].text, // حفظ رقم الهوية
-      "search": controllers[26].text, // حفظ في حقل search للبحث
-      "quantity": double.tryParse(controllers[4].text) ?? 0,
-      "car_price": double.tryParse(controllers[5].text) ?? 0,
-      "total_amount": double.tryParse(controllers[6].text) ?? 0,
-      "promissory_note_amount": double.tryParse(controllers[11].text) ?? 0,
-      "advance_payment": double.tryParse(controllers[12].text) ?? 0,
-      "discount": double.tryParse(controllers[13].text) ?? 0,
-      "net_promissory_note": double.tryParse(controllers[14].text) ?? 0,
-      "duration_months": double.tryParse(controllers[15].text) ?? 0,
-      "number_of_payments": double.tryParse(controllers[16].text) ?? 0,
-      "duration_years": double.tryParse(controllers[17].text) ?? 0,
-      "total_paid": double.tryParse(controllers[18].text) ?? 0,
-      "total_remaining": double.tryParse(controllers[19].text) ?? 0,
-      "total_due": double.tryParse(controllers[20].text) ?? 0,
-      "monthly_profit": double.tryParse(controllers[21].text) ?? 0,
-      "annual_profit": double.tryParse(controllers[22].text) ?? 0,
-      "percentage": double.tryParse(controllers[23].text) ?? 0,
-      "total_profit": double.tryParse(controllers[24].text) ?? 0,
+      "id_number": controllers[26].text,
+      "search": controllers[26].text,
+      // ✅ بيانات جديدة
+      "phone_number": controllers[27].text,
+      "guarantor_name": controllers[28].text,
+      "guarantor_registry": controllers[29].text,
+      "guarantor_phone": controllers[30].text,
+      "bond_date": controllers[31].text,
+      "bond_expiry_date": controllers[32].text,
+      "customer_check": controllers[33].text,
+      "customer_mortgage": controllers[34].text,
+      "guarantor_bond_date": controllers[35].text,
+      "guarantor_bond_expiry_date": controllers[36].text,
+      "guarantor_check": controllers[37].text,
+      "guarantor_mortgage": controllers[38].text,
+      // القيم الرقمية
+      "quantity": _parseNum(controllers[4].text),
+      "car_price": _parseNum(controllers[5].text),
+      "total_amount": _parseNum(controllers[6].text),
+      "promissory_note_amount": _parseNum(controllers[11].text),
+      "advance_payment": _parseNum(controllers[12].text),
+      "discount": _parseNum(controllers[13].text),
+      "net_promissory_note": _parseNum(controllers[14].text),
+      "duration_months": _parseNum(controllers[15].text),
+      "number_of_payments": _parseNum(controllers[16].text),
+      "duration_years": _parseNum(controllers[17].text),
+      "total_paid": _parseNum(controllers[18].text),
+      "total_remaining": _parseNum(controllers[19].text),
+      "total_due": _parseNum(controllers[20].text),
+      "monthly_profit": _parseNum(controllers[21].text),
+      "annual_profit": _parseNum(controllers[22].text),
+      "percentage": _parseNum(controllers[23].text),
+      "total_profit": _parseNum(controllers[24].text),
       "timestamp": FieldValue.serverTimestamp(),
     };
 
@@ -133,39 +236,36 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
 
   void _updateCalculatedFields() {
     setState(() {
-      double quantity = double.tryParse(controllers[4].text) ?? 0;
-      double price = double.tryParse(controllers[5].text) ?? 0;
+      double quantity = _parseNum(controllers[4].text);
+      double price = _parseNum(controllers[5].text);
       double totalAmount = quantity * price;
-      controllers[6].text = totalAmount.toStringAsFixed(2);
 
-      double billAmount = double.tryParse(controllers[11].text) ?? 0;
-      double discount = double.tryParse(controllers[13].text) ?? 0;
+      double billAmount = _parseNum(controllers[11].text);
+      double discount = _parseNum(controllers[13].text);
       double netBill = billAmount - discount;
-      controllers[14].text = netBill.toStringAsFixed(2);
 
-      double months = double.tryParse(controllers[15].text) ?? 0;
+      double months = _parseNum(controllers[15].text);
       double years = months / 12;
-      controllers[17].text = years.toStringAsFixed(2);
 
       double totalProfit = netBill - totalAmount;
-      controllers[24].text = totalProfit.toStringAsFixed(2);
-
       double monthlyProfit = months > 0 ? totalProfit / months : 0;
-      controllers[21].text = monthlyProfit.toStringAsFixed(2);
-
       double yearlyProfit = monthlyProfit * 12;
-      controllers[22].text = yearlyProfit.toStringAsFixed(2);
-
       double percentage =
           totalAmount > 0 ? (yearlyProfit * 100) / totalAmount : 0;
-      controllers[23].text = percentage.toStringAsFixed(2);
 
-      double advance = double.tryParse(controllers[12].text) ?? 0;
-      controllers[18].text = advance.toStringAsFixed(2);
-
-      double totalPaid = double.tryParse(controllers[18].text) ?? 0;
+      double advance = _parseNum(controllers[12].text);
+      double totalPaid = advance;
       double totalRemaining = netBill - totalPaid;
-      controllers[19].text = totalRemaining.toStringAsFixed(2);
+
+      _setFormattedValue(6, totalAmount);
+      _setFormattedValue(14, netBill);
+      controllers[17].text = years.toStringAsFixed(2);
+      _setFormattedValue(24, totalProfit);
+      _setFormattedValue(21, monthlyProfit);
+      _setFormattedValue(22, yearlyProfit);
+      controllers[23].text = percentage.toStringAsFixed(2);
+      _setFormattedValue(18, totalPaid);
+      _setFormattedValue(19, totalRemaining);
     });
   }
 
@@ -182,11 +282,19 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
       setState(() {
         controllers[index].text = DateFormat('yyyy-MM-dd').format(picked);
       });
+      // ✅ لو الحقل هو تاريخ السند، حدّث تاريخ الانتهاء
+      if (index == 31 || index == 35) {
+        _updateExpiryDate(index, index + 1);
+      }
     }
   }
 
   Widget _buildDateField(String label, IconData icon, int index) {
-    if (_isReadOnlyField(index)) {
+    final isReadOnly = _isReadOnlyField(index);
+    final fieldLabel =
+        _optionalFields.contains(index) ? label : '$label *';
+
+    if (isReadOnly) {
       return TextFormField(
         controller: controllers[index],
         decoration: InputDecoration(
@@ -198,6 +306,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
           fillColor: Colors.grey[200],
         ),
         readOnly: true,
+        textAlign: TextAlign.right,
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.bold,
@@ -209,7 +318,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
         style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
         controller: controllers[index],
         decoration: InputDecoration(
-          labelText: '$label *',
+          labelText: fieldLabel,
           prefixIcon: Icon(icon),
           border: OutlineInputBorder(),
           contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 10),
@@ -228,12 +337,20 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
           ),
         ),
         readOnly: true,
+        textAlign: TextAlign.right,
       );
     }
   }
 
   Widget _buildTextField(String label, IconData icon, int index) {
-    if (_isReadOnlyField(index)) {
+    final isReadOnly = _isReadOnlyField(index);
+    final isNumeric = [4, 5, 11, 12, 13, 15, 16].contains(index);
+    final shouldFormat = _formattedFields.contains(index);
+
+    // ✅ حقول الأرقام الصحيحة فقط (هوية، جوال، سجل، جوال كفيل)
+    final isPhoneField = [26, 27, 29, 30].contains(index);
+
+    if (isReadOnly) {
       return TextFormField(
         controller: controllers[index],
         decoration: InputDecoration(
@@ -245,6 +362,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
           fillColor: Colors.grey[200],
         ),
         readOnly: true,
+        textAlign: TextAlign.right,
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.bold,
@@ -256,11 +374,38 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
         style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
         controller: controllers[index],
         decoration: InputDecoration(
-          labelText: '$label *',
-          prefixIcon: Icon(icon),
+          labelText:
+              _optionalFields.contains(index) ? label : '$label *',
+          prefixIcon: Icon(
+            isPhoneField
+                ? (index == 27 || index == 30 ? Icons.phone : Icons.badge)
+                : icon,
+          ),
           border: OutlineInputBorder(),
           contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 10),
         ),
+        keyboardType:
+            isNumeric
+                ? TextInputType.numberWithOptions(decimal: true)
+                : isPhoneField
+                ? TextInputType.phone
+                : TextInputType.text,
+        inputFormatters:
+            isPhoneField
+                ? [
+                  // ✅ أرقام إنجليزية فقط
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                ]
+                : (isNumeric && shouldFormat)
+                ? [ThousandsSeparatorInputFormatter()]
+                : (isNumeric
+                    ? [
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'^\d*\.?\d{0,2}'),
+                      ),
+                    ]
+                    : null),
+        textAlign: TextAlign.right,
         onChanged: (value) {
           if ([4, 5, 11, 12, 13, 15].contains(index)) {
             _updateCalculatedFields();
@@ -278,7 +423,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
       child: Padding(
         padding: EdgeInsets.all(12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
               title,
@@ -297,7 +442,13 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
                         (index) => Padding(
                           padding: const EdgeInsets.symmetric(vertical: 5),
                           child:
-                              index == 9 || index == 10
+                              // ✅ الحقول اللي هي تاريخ (9, 10, 31, 32)
+                              (index == 9 ||
+                                      index == 10 ||
+                                      index == 31 ||
+                                      index == 32 ||
+                                      index == 35 ||
+                                      index == 36)
                                   ? _buildDateField(
                                     columnNames[index],
                                     Icons.date_range,
@@ -339,6 +490,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
               TextField(
                 controller: dayController,
                 decoration: InputDecoration(labelText: "اليوم (dd)"),
+                textAlign: TextAlign.right,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               ),
@@ -347,10 +499,12 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
                 decoration: InputDecoration(
                   labelText: "الشهر (اسم الشهر أو رقمه)",
                 ),
+                textAlign: TextAlign.right,
               ),
               TextField(
                 controller: yearController,
                 decoration: InputDecoration(labelText: "العام (yyyy)"),
+                textAlign: TextAlign.right,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               ),
@@ -375,6 +529,10 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
                       'yyyy-MM-dd',
                     ).format(date);
                   });
+                  // ✅ حدّث تاريخ انتهاء سند العميل أو الكفيل.
+                  if (index == 31 || index == 35) {
+                    _updateExpiryDate(index, index + 1);
+                  }
                   Navigator.pop(context);
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -454,51 +612,75 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
           Padding(
             padding: EdgeInsets.all(16.0),
             child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  _buildTextField('اسم العميل', Icons.person, 0),
-                  SizedBox(height: 20),
-                  _buildSectionCard('تفاصيل السيارة', [1, 2, 3, 4, 5, 6, 7]),
-                  _buildSectionCard('تفاصيل الكمبيالة', [
-                    8,
-                    9,
-                    10,
-                    11,
-                    12,
-                    13,
-                    14,
-                  ]),
-                  _buildSectionCard('مدة الدفع', [15, 16, 17]),
-                  _buildSectionCard('التفاصيل المالية', [18, 19, 20]),
-                  _buildSectionCard('الأرباح والملاحظات', [
-                    21,
-                    22,
-                    23,
-                    24,
-                    25,
-                    26,
-                  ]), // تمت إضافة رقم الهوية هنا
-                  SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: isSaving ? null : saveGracePeriodData,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          isSaving ? Colors.grey : Color(0xFF1E3A8A),
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 40,
-                        vertical: 15,
+              child: Center(
+                child: Column(
+                  children: [
+                    // ✅ بطاقة معلومات العميل (اسم + هوية + جوال)
+                    _buildSectionCard('معلومات العميل', [
+                      0,
+                      26,
+                      27,
+                      31,
+                      32,
+                      33,
+                      34,
+                    ]),
+
+                    // ✅ بطاقة معلومات الكفيل
+                    _buildSectionCard('معلومات الكفيل', [
+                      28,
+                      29,
+                      30,
+                      35,
+                      36,
+                      37,
+                      38,
+                    ]),
+
+                    _buildSectionCard('تفاصيل السيارة', [1, 2, 3, 4, 5, 6, 7]),
+                    _buildSectionCard('تفاصيل الكمبيالة', [
+                      8,
+                      9,
+                      10,
+                      11,
+                      12,
+                      13,
+                      14,
+                    ]),
+                    _buildSectionCard('مدة الدفع', [15, 16, 17]),
+                    _buildSectionCard('التفاصيل المالية', [18, 19, 20]),
+
+                    // ✅ الأرباح والملاحظات
+                    _buildSectionCard('الأرباح والملاحظات', [
+                      21,
+                      22,
+                      23,
+                      24,
+                      25,
+                    ]),
+
+                    SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: isSaving ? null : saveGracePeriodData,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor:
+                            isSaving ? Colors.grey : Color(0xFF1E3A8A),
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 40,
+                          vertical: 15,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                      child: Text(
+                        isSaving ? 'جاري الحفظ...' : 'حفظ البيانات',
+                        style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
                       ),
                     ),
-                    child: Text(
-                      isSaving ? 'جاري الحفظ...' : 'حفظ البيانات',
-                      style: TextStyle(fontFamily: 'Amiri', fontSize: 16),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -557,7 +739,33 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
   }
 
   bool _validateFields() {
-    for (int i = 0; i < controllers.length; i++) {
+    // ✅ الحقول المطلوبة يدوياً فقط (تخطي الحقول المحسوبة تلقائياً)
+    final requiredFields = [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+    ];
+
+    for (int i in requiredFields) {
       if (controllers[i].text.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -572,7 +780,11 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
 
     final numericFields = [4, 5, 11, 12, 13, 15];
     for (int i in numericFields) {
-      if (double.tryParse(controllers[i].text) == null) {
+      final cleanedText = controllers[i].text
+          .replaceAll(',', '')
+          .replaceAll('٬', '')
+          .replaceAll('،', '');
+      if (double.tryParse(cleanedText) == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ حقل ${columnNames[i]} يجب أن يحتوي على رقم صحيح"),
@@ -584,5 +796,56 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
     }
 
     return true;
+  }
+}
+
+// ===================================================================
+// ✅ TextInputFormatter لإضافة الفواصل العربية تلقائياً أثناء الكتابة
+// ===================================================================
+class ThousandsSeparatorInputFormatter extends TextInputFormatter {
+  final NumberFormat _formatter = NumberFormat('#,##0.##', 'ar');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.isEmpty) {
+      return newValue.copyWith(text: '');
+    }
+
+    String cleanedText = newValue.text
+        .replaceAll(',', '')
+        .replaceAll('٬', '')
+        .replaceAll('،', '')
+        .replaceAll(' ', '');
+
+    if (cleanedText.contains('.')) {
+      final parts = cleanedText.split('.');
+      final intPart = double.tryParse(parts[0])?.toInt() ?? 0;
+      final formattedInt = _formatter.format(intPart);
+
+      String decimalPart = parts[1];
+      if (decimalPart.length > 2) {
+        decimalPart = decimalPart.substring(0, 2);
+      }
+
+      final finalText = '$formattedInt.$decimalPart';
+      return TextEditingValue(
+        text: finalText,
+        selection: TextSelection.collapsed(offset: finalText.length),
+      );
+    }
+
+    final number = double.tryParse(cleanedText);
+    if (number == null) {
+      return oldValue;
+    }
+
+    final formatted = _formatter.format(number.toInt());
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
   }
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:su_hesapey25/screens.dart/ExpiredInstallmentsCustomersScreen.dart';
 import 'package:su_hesapey25/screens.dart/InstallmentCustomersScreen.dart';
+import 'package:su_hesapey25/screens.dart/M_installments.dart';
 import 'package:su_hesapey25/screens.dart/installment_import.dart';
+import 'package:su_hesapey25/screens.dart/installment_unpaid_import.dart';
 import 'package:su_hesapey25/screens.dart/installments_screen.dart';
 
 class Go_installment extends StatelessWidget {
@@ -24,11 +27,11 @@ class Go_installment extends StatelessWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
+        child: ListView(
           children: [
             _buildCard(
               context,
-              title: 'إضافة عميل قسط',
+              title: 'إضافة عميل قسط جديد',
               icon: Icons.person_add,
               onTap: () {
                 Navigator.push(
@@ -51,6 +54,35 @@ class Go_installment extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: 20),
+            _buildCard(
+              context,
+              title: 'قائمة عملاء الأقساط المنتهية',
+              icon: Icons.list_alt,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => Expiredinstallmentscustomersscreen(),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+            _buildCard(
+              context,
+              title: 'قائمة عملاء الأقساط المتعثرة',
+              icon: Icons.list_alt,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MInstallmentCustomersScreen(),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
             _buildCard(
               context,
               title: 'الوارد من الاقساط',
@@ -59,6 +91,20 @@ class Go_installment extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => InstallmentImport()),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+            _buildCard(
+              context,
+              title: 'الأقساط غير المسددة',
+              icon: Icons.money_off,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const InstallmentUnpaidImport(),
+                  ),
                 );
               },
             ),

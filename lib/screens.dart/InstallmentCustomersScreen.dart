@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -23,12 +22,24 @@ class InstallmentCustomersScreen extends StatefulWidget {
 class _InstallmentCustomersScreenState
     extends State<InstallmentCustomersScreen> {
   pdfLib.Font? _arabicFont;
-  bool _isGeneratingPdf = false; // متغير حالة التحميل
+  bool _isGeneratingPdf = false;
+
+  // البحث
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _loadArabicFont();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _loadArabicFont() async {
@@ -58,9 +69,9 @@ class _InstallmentCustomersScreenState
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          content: SingleChildScrollView(
+          content: const SingleChildScrollView(
             child: ListBody(
-              children: const <Widget>[
+              children: <Widget>[
                 Text(
                   'هل أنت متأكد من رغبتك في حذف هذا العميل؟',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -107,18 +118,37 @@ class _InstallmentCustomersScreenState
 
   Future<void> _deleteCustomer(String customerId, BuildContext context) async {
     try {
-      await FirebaseFirestore.instance
-          .collection('installments')
-          .doc(customerId)
-          .delete();
+      final firestore = FirebaseFirestore.instance;
+      final customerRef = firestore.collection('installments').doc(customerId);
 
+      // Firestore does not remove subcollections when their parent is deleted.
+      while (true) {
+        final payments =
+            await customerRef.collection('payments').limit(400).get();
+        if (payments.docs.isEmpty) break;
+
+        final batch = firestore.batch();
+        for (final payment in payments.docs) {
+          batch.delete(payment.reference);
+        }
+        await batch.commit();
+      }
+
+      await customerRef.delete();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('تم حذف العميل بنجاح'),
           duration: Duration(seconds: 2),
         ),
       );
-    } catch (e) {}
+    } catch (e, stackTrace) {
+      debugPrint('Failed to delete installment customer $customerId: $e');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر حذف العميل ومدفوعاته')),
+      );
+    }
   }
 
   Future<String> _getLastPaymentDate(String customerId) async {
@@ -131,7 +161,6 @@ class _InstallmentCustomersScreenState
               .orderBy('payment_date', descending: true)
               .limit(1)
               .get();
-
       if (payments.docs.isNotEmpty) {
         return payments.docs.first['payment_date'] ?? "لا يوجد";
       }
@@ -149,7 +178,6 @@ class _InstallmentCustomersScreenState
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
-
     if (result != null) {
       final file = File(result);
       await file.writeAsBytes(pdfData);
@@ -163,9 +191,7 @@ class _InstallmentCustomersScreenState
       ).showSnackBar(const SnackBar(content: Text('الخط العربي غير محمل')));
       return;
     }
-
     setState(() => _isGeneratingPdf = true);
-
     try {
       final fontData = await rootBundle.load(
         'assets/fonts/Amiri/Amiri-Regular.ttf',
@@ -190,7 +216,6 @@ class _InstallmentCustomersScreenState
                   .collection('payments')
                   .orderBy('month_number')
                   .get();
-
           return {
             'id': doc.id,
             'data': doc.data() as Map<String, dynamic>,
@@ -221,7 +246,6 @@ class _InstallmentCustomersScreenState
       final fontData = Uint8List.fromList(params['fontData']);
       final arabicFont = pdfLib.Font.ttf(fontData.buffer.asByteData());
       final customers = params['customers'] as List;
-
       final pdf = pdfLib.Document();
 
       for (var customer in customers) {
@@ -253,7 +277,6 @@ class _InstallmentCustomersScreenState
   static List<Map<String, dynamic>> _getPaymentsData(
     Map<String, dynamic> customerData,
   ) {
-    // دالة مساعدة لتحضير بيانات الدفعات
     return [];
   }
 
@@ -343,38 +366,36 @@ class _InstallmentCustomersScreenState
                   _buildPdfHeaderCell('السعر', arabicFont),
                 ],
               ),
-              ...cars
-                  .map(
-                    (car) => pdfLib.TableRow(
-                      children: [
-                        _buildPdfDataCell(
-                          car['type']?.toString() ?? '-',
-                          arabicFont,
-                        ),
-                        _buildPdfDataCell(
-                          car['model']?.toString() ?? '-',
-                          arabicFont,
-                        ),
-                        _buildPdfDataCell(
-                          car['specifications']?.toString() ?? '-',
-                          arabicFont,
-                        ),
-                        _buildPdfDataCell(
-                          car['owner']?.toString() ?? '-',
-                          arabicFont,
-                        ),
-                        _buildPdfDataCell(
-                          car['quantity']?.toString() ?? '0',
-                          arabicFont,
-                        ),
-                        _buildPdfDataCell(
-                          _formatPdfNumber(car['price'] ?? 0),
-                          arabicFont,
-                        ),
-                      ],
+              ...cars.map(
+                (car) => pdfLib.TableRow(
+                  children: [
+                    _buildPdfDataCell(
+                      car['type']?.toString() ?? '-',
+                      arabicFont,
                     ),
-                  )
-                  .toList(),
+                    _buildPdfDataCell(
+                      car['model']?.toString() ?? '-',
+                      arabicFont,
+                    ),
+                    _buildPdfDataCell(
+                      car['specifications']?.toString() ?? '-',
+                      arabicFont,
+                    ),
+                    _buildPdfDataCell(
+                      car['owner']?.toString() ?? '-',
+                      arabicFont,
+                    ),
+                    _buildPdfDataCell(
+                      car['quantity']?.toString() ?? '0',
+                      arabicFont,
+                    ),
+                    _buildPdfDataCell(
+                      _formatPdfNumber(car['price'] ?? 0),
+                      arabicFont,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           pdfLib.SizedBox(height: 20),
@@ -527,7 +548,7 @@ class _InstallmentCustomersScreenState
         border: pdfLib.Border.all(color: PdfColors.grey, width: 0.5),
       ),
       child: pdfLib.Column(
-        crossAxisAlignment: pdfLib.CrossAxisAlignment.start,
+        crossAxisAlignment: pdfLib.CrossAxisAlignment.center,
         children: [
           pdfLib.Text(
             label,
@@ -635,16 +656,13 @@ class _InstallmentCustomersScreenState
     if (!hasPayment) {
       return _buildPdfDataCell('-', arabicFont);
     }
-
     double value = double.tryParse(text) ?? 0;
     PdfColor color = PdfColors.black;
-
     if (value > 0) {
       color = PdfColors.red;
     } else if (value < 0) {
       color = PdfColors.green;
     }
-
     return pdfLib.Container(
       padding: const pdfLib.EdgeInsets.all(6),
       child: pdfLib.Text(
@@ -710,9 +728,38 @@ class _InstallmentCustomersScreenState
     return '${date.day}-${date.month}-${date.year}';
   }
 
+  // تطبيع النص العربي للبحث (إزالة التشكيل + توحيد الألف والياء والتاء المربوطة)
+  String _normalizeArabic(String input) {
+    var s = input.trim();
+    // إزالة التشكيل والمد
+    s = s.replaceAll(RegExp('[\u064B-\u0652\u0640]'), '');
+    // توحيد الألف
+    s = s.replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا');
+    // توحيد الياء والألف المقصورة
+    s = s.replaceAll('ى', 'ي');
+    // توحيد التاء المربوطة
+    s = s.replaceAll('ة', 'ه');
+    // حذف المسافات الزائدة بين الكلمات
+    s = s.replaceAll(RegExp(r'\s+'), ' ');
+    return s.toLowerCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // appBar: AppBar(
+      //   centerTitle: true,
+      //   title: const Text(
+      //     'عملاء الأقساط الجارية',
+      //     style: TextStyle(
+      //       fontSize: 30,
+      //       color: Colors.yellow,
+      //       fontFamily: 'Amiri',
+      //     ),
+      //   ),
+      //   backgroundColor: Colors.blue.shade800,
+      //   iconTheme: const IconThemeData(color: Colors.white),
+      // ),
       appBar: AppBar(
         centerTitle: true,
         title: const Text(
@@ -725,40 +772,161 @@ class _InstallmentCustomersScreenState
         ),
         backgroundColor: Colors.blue.shade800,
         iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          // ✅ زر PDF تفصيلي للعملاء
+          IconButton(
+            icon:
+                _isGeneratingPdf
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : const Icon(Icons.picture_as_pdf, size: 28),
+            color: Colors.white,
+            tooltip: 'إنشاء PDF تفصيلي للعملاء',
+            onPressed:
+                _isGeneratingPdf
+                    ? null
+                    : () async {
+                      final query =
+                          await FirebaseFirestore.instance
+                              .collection('installments')
+                              .get();
+                      await generateCustomersPDF(query.docs);
+                    },
+          ),
+          // ✅ زر PDF للجدول الحالي
+          IconButton(
+            icon: const Icon(Icons.table_chart, size: 28),
+            color: Colors.white,
+            tooltip: 'إنشاء PDF للجدول الحالي',
+            onPressed:
+                _isGeneratingPdf
+                    ? null
+                    : () async {
+                      final query =
+                          await FirebaseFirestore.instance
+                              .collection('installments')
+                              .get();
+                      await generateTablePDF(query.docs);
+                    },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Stack(
         children: [
-          StreamBuilder<QuerySnapshot>(
-            stream:
-                FirebaseFirestore.instance
-                    .collection("installments")
-                    .orderBy("timestamp", descending: false)
-                    .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
+          // نجعل خانة البحث خارج الـ StreamBuilder للحفاظ على الـ focus أثناء الكتابة
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: TextField(
+                  focusNode: _searchFocusNode,
+                  controller: _searchController,
+                  // textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.right,
+                  decoration: InputDecoration(
+                    hintText: 'ابحث باسم العميل',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon:
+                        _searchQuery.isNotEmpty
+                            ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                                // حافظ على التركيز بعد المسح
+                                _searchFocusNode.requestFocus();
+                              },
+                            )
+                            : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                    // لا نغير التركيز للحفاظ على مؤشر الكتابة
+                  },
+                ),
+              ),
+              Expanded(
+                child: StreamBuilder<QuerySnapshot>(
+                  stream:
+                      FirebaseFirestore.instance
+                          .collection("installments")
+                          .orderBy("timestamp", descending: false)
+                          .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                      return const Center(child: Text("لا توجد بيانات متاحة"));
+                    }
 
-              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                return const Center(child: Text("لا توجد بيانات متاحة"));
-              }
+                    List<DocumentSnapshot> documents = snapshot.data!.docs;
 
-              List<DocumentSnapshot> documents = snapshot.data!.docs;
+                    // فلترة بادئة: يطابق بداية الاسم فقط + تطبيع عربي
+                    final q = _normalizeArabic(_searchQuery);
+                    // final filteredDocs =
+                    //     q.isEmpty
+                    //         ? documents
+                    //         : documents.where((doc) {
+                    //           final data = doc.data() as Map<String, dynamic>;
+                    //           final name =
+                    //               (data['customer_name'] ?? '').toString();
+                    //           final normalizedName = _normalizeArabic(name);
+                    //           return normalizedNamecentersWith(q);
+                    //           // لو تحب يطابق بداية أي كلمة داخل الاسم بدلًا من بداية الاسم كله:
+                    //           // return normalizedName.split(' ').any((w) => wcentersWith(q));
+                    //         }).toList();
+                    final filteredDocs =
+                        q.isEmpty
+                            ? documents
+                            : documents.where((doc) {
+                              final data = doc.data() as Map<String, dynamic>;
+                              final name =
+                                  (data['customer_name'] ?? '').toString();
+                              final normalizedName = _normalizeArabic(name);
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
+                              // تقسيم الاسم إلى كلمات
+                              final nameWords = normalizedName.split(' ');
+
+                              // تقسيم نص البحث إلى كلمات
+                              final queryWords =
+                                  q
+                                      .split(' ')
+                                      .where((w) => w.isNotEmpty)
+                                      .toList();
+
+                              // البحث: كل كلمة في نص البحث يجب أن تبدأ بها إحدى كلمات الاسم
+                              return queryWords.every((queryWord) {
+                                return nameWords.any(
+                                  (nameWord) => nameWord.startsWith(queryWord),
+                                );
+                              });
+                            }).toList();
+                    return Column(
                       children: [
-                        // Header ثابت (بدون تغيير في الشكل)
+                        // Header ثابت
                         Table(
                           border: TableBorder.all(
                             color: Colors.black,
                             width: 1,
                           ),
-                          columnWidths: {
+                          columnWidths: const {
                             0: FixedColumnWidth(50.0),
                             1: FlexColumnWidth(2.0),
                             2: FixedColumnWidth(80.0),
@@ -793,108 +961,132 @@ class _InstallmentCustomersScreenState
                           ],
                         ),
 
-                        // Data مع إمكانية scroll
+                        // Data مع Scroll
                         Expanded(
-                          child: SingleChildScrollView(
-                            child: Table(
-                              border: TableBorder.all(
-                                color: Colors.black,
-                                width: 1,
-                              ),
-                              columnWidths: {
-                                0: FixedColumnWidth(50.0),
-                                1: FlexColumnWidth(2.0),
-                                2: FixedColumnWidth(80.0),
-                                3: FixedColumnWidth(70.0),
-                                4: FixedColumnWidth(85.0),
-                                5: FixedColumnWidth(100.0),
-                                6: FixedColumnWidth(80.0),
-                                7: FixedColumnWidth(90.0),
-                                8: FixedColumnWidth(80.0),
-                                9: FixedColumnWidth(80.0),
-                                10: FixedColumnWidth(50.0),
-                              },
-                              children:
-                                  documents.map((doc) {
-                                    Map<String, dynamic> data =
-                                        doc.data() as Map<String, dynamic>;
-                                    return TableRow(
-                                      children: [
-                                        _buildDataCell(
-                                          (documents.indexOf(doc) + 1)
-                                              .toString(),
-                                        ),
-                                        _buildClickableNameCell(
-                                          data["customer_name"] ?? "غير متوفر",
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder:
-                                                    (context) =>
-                                                        InstallmentDetailsScreen(
-                                                          customerId: doc.id,
-                                                        ),
-                                              ),
+                          child:
+                              filteredDocs.isEmpty
+                                  ? const Center(
+                                    child: Text("لا توجد نتائج مطابقة"),
+                                  )
+                                  : SingleChildScrollView(
+                                    child: Table(
+                                      border: TableBorder.all(
+                                        color: Colors.black,
+                                        width: 1,
+                                      ),
+                                      columnWidths: const {
+                                        0: FixedColumnWidth(50.0),
+                                        1: FlexColumnWidth(2.0),
+                                        2: FixedColumnWidth(80.0),
+                                        3: FixedColumnWidth(70.0),
+                                        4: FixedColumnWidth(85.0),
+                                        5: FixedColumnWidth(100.0),
+                                        6: FixedColumnWidth(80.0),
+                                        7: FixedColumnWidth(90.0),
+                                        8: FixedColumnWidth(80.0),
+                                        9: FixedColumnWidth(80.0),
+                                        10: FixedColumnWidth(50.0),
+                                      },
+                                      children:
+                                          filteredDocs.map((doc) {
+                                            Map<String, dynamic> data =
+                                                doc.data()
+                                                    as Map<String, dynamic>;
+                                            return TableRow(
+                                              children: [
+                                                _buildDataCell(
+                                                  (filteredDocs.indexOf(doc) +
+                                                          1)
+                                                      .toString(),
+                                                ),
+                                                _buildClickableNameCell(
+                                                  data["customer_name"] ??
+                                                      "غير متوفر",
+                                                  isBondExpired:
+                                                      _isBondExpired(data),
+                                                  onTap: () {
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute(
+                                                        builder:
+                                                            (context) =>
+                                                                InstallmentDetailsScreen(
+                                                                  customerId:
+                                                                      doc.id,
+                                                                ),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                                _buildDataCell(
+                                                  formatNumber(
+                                                    data["net_promissory_note"],
+                                                  ),
+                                                ),
+                                                _buildDataCell(
+                                                  formatNumber(
+                                                    data["monthly_installment"],
+                                                  ),
+                                                ),
+                                                _buildDataCell(
+                                                  formatNumber(
+                                                    data["total_profit"],
+                                                  ),
+                                                ),
+                                                _buildDataCell(
+                                                  formatNumber(
+                                                    data["total_paid"],
+                                                  ),
+                                                ),
+                                                _buildDataCell(
+                                                  formatNumber(
+                                                    data["total_remaining"],
+                                                  ),
+                                                ),
+                                                _buildDueCell(
+                                                  formatNumber(
+                                                    data["total_due"],
+                                                  ),
+                                                ),
+                                                _buildDataCell(
+                                                  formatNumber(
+                                                    data["discount"],
+                                                  ),
+                                                ),
+                                                _buildDataCell(
+                                                  data["last_update"] ?? "---",
+                                                ),
+                                                _buildDeleteCell(
+                                                  doc.id,
+                                                  context,
+                                                ),
+                                              ],
                                             );
-                                          },
-                                        ),
-                                        _buildDataCell(
-                                          formatNumber(
-                                            data["net_promissory_note"],
-                                          ),
-                                        ),
-                                        _buildDataCell(
-                                          formatNumber(
-                                            data["monthly_installment"],
-                                          ),
-                                        ),
-                                        _buildDataCell(
-                                          formatNumber(data["total_profit"]),
-                                        ),
-                                        _buildDataCell(
-                                          formatNumber(data["total_paid"]),
-                                        ),
-                                        _buildDataCell(
-                                          formatNumber(data["total_remaining"]),
-                                        ),
-                                        _buildDueCell(
-                                          formatNumber(data["total_due"]),
-                                        ),
-                                        _buildDataCell(
-                                          formatNumber(data["discount"]),
-                                        ),
-                                        _buildDataCell(
-                                          data["last_update"] ?? "---",
-                                        ),
-                                        _buildDeleteCell(doc.id, context),
-                                      ],
-                                    );
-                                  }).toList(),
-                            ),
-                          ),
+                                          }).toList(),
+                                    ),
+                                  ),
                         ),
                       ],
-                    ),
-                  ),
-                ],
-              );
-            },
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
-          // مؤشر التحميل
+
           if (_isGeneratingPdf)
             Container(
               color: Colors.black.withOpacity(0.5),
-              child: Center(
+              child: const Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const CircularProgressIndicator(
+                    CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       strokeWidth: 5,
                     ),
-                    const SizedBox(height: 20),
-                    const Text(
+                    SizedBox(height: 20),
+                    Text(
                       'جارٍ إنشاء الملف... من فضلك انتظر',
                       style: TextStyle(
                         color: Colors.white,
@@ -908,52 +1100,51 @@ class _InstallmentCustomersScreenState
             ),
         ],
       ),
-      floatingActionButton: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 6.0, bottom: 6),
-            child: FloatingActionButton(
-              heroTag: 'pdf1',
-              mini: true,
-
-              onPressed:
-                  _isGeneratingPdf
-                      ? null
-                      : () async {
-                        final query =
-                            await FirebaseFirestore.instance
-                                .collection('installments')
-                                .get();
-                        await generateCustomersPDF(query.docs);
-                      },
-              child: const Icon(Icons.picture_as_pdf),
-              backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.red,
-              tooltip: 'إنشاء PDF تفصيلي للعملاء',
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6.0, bottom: 6),
-            child: FloatingActionButton(
-              heroTag: 'pdf2',
-              mini: true,
-              onPressed:
-                  _isGeneratingPdf
-                      ? null
-                      : () async {
-                        final query =
-                            await FirebaseFirestore.instance
-                                .collection('installments')
-                                .get();
-                        await generateTablePDF(query.docs);
-                      },
-              child: const Icon(Icons.table_chart),
-              backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.blue,
-              tooltip: 'إنشاء PDF للجدول الحالي',
-            ),
-          ),
-        ],
-      ),
+      // floatingActionButton: Column(
+      //   mainAxisAlignment: MainAxisAlignment.end,
+      //   children: [
+      //     Padding(
+      //       padding: const EdgeInsets.only(top: 6.0, bottom: 6),
+      //       child: FloatingActionButton(
+      //         heroTag: 'pdf1',
+      //         mini: true,
+      //         onPressed:
+      //             _isGeneratingPdf
+      //                 ? null
+      //                 : () async {
+      //                   final query =
+      //                       await FirebaseFirestore.instance
+      //                           .collection('installments')
+      //                           .get();
+      //                   await generateCustomersPDF(query.docs);
+      //                 },
+      //         backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.red,
+      //         tooltip: 'إنشاء PDF تفصيلي للعملاء',
+      //         child: const Icon(Icons.picture_as_pdf),
+      //       ),
+      //     ),
+      //     Padding(
+      //       padding: const EdgeInsets.only(top: 6.0, bottom: 6),
+      //       child: FloatingActionButton(
+      //         heroTag: 'pdf2',
+      //         mini: true,
+      //         onPressed:
+      //             _isGeneratingPdf
+      //                 ? null
+      //                 : () async {
+      //                   final query =
+      //                       await FirebaseFirestore.instance
+      //                           .collection('installments')
+      //                           .get();
+      //                   await generateTablePDF(query.docs);
+      //                 },
+      //         backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.blue,
+      //         tooltip: 'إنشاء PDF للجدول الحالي',
+      //         child: const Icon(Icons.table_chart),
+      //       ),
+      //     ),
+      //   ],
+      // ),
     );
   }
 
@@ -968,7 +1159,6 @@ class _InstallmentCustomersScreenState
               color: Colors.black,
               fontSize: 15,
               fontFamily: 'Amiri',
-              // fontWeight: FontWeight.bold,
             ),
           ),
         ),
@@ -978,7 +1168,6 @@ class _InstallmentCustomersScreenState
 
   TableCell _buildDataCell(dynamic value) {
     String text;
-
     if (value == null) {
       text = "---";
     } else if (value is Timestamp) {
@@ -988,19 +1177,13 @@ class _InstallmentCustomersScreenState
     } else {
       text = value.toString();
     }
-
     return TableCell(
       child: Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Center(
           child: Text(
             text,
-            style: const TextStyle(
-              color: Colors.black,
-              fontSize: 14,
-              // fontFamily: 'Amiri',
-              // fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(color: Colors.black, fontSize: 14),
           ),
         ),
       ),
@@ -1009,21 +1192,25 @@ class _InstallmentCustomersScreenState
 
   TableCell _buildClickableNameCell(
     String text, {
+    bool isBondExpired = false,
     required VoidCallback onTap,
   }) {
     return TableCell(
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: GestureDetector(
-          onTap: onTap,
-          child: Center(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: 14,
-                // fontWeight: FontWeight.bold,
-                color: Colors.blue,
-                fontFamily: 'Amiri',
+      verticalAlignment: TableCellVerticalAlignment.fill,
+      child: Container(
+        color: isBondExpired ? Colors.red.shade100 : null,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: GestureDetector(
+            onTap: onTap,
+            child: Center(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 18,
+                  color: Colors.black,
+                  fontFamily: 'Amiri',
+                ),
               ),
             ),
           ),
@@ -1032,14 +1219,42 @@ class _InstallmentCustomersScreenState
     );
   }
 
-  TableCell _buildDueCell(String text) {
-    // تنظيف النص من أي رموز غير رقمية باستثناء النقطة وعلامة السالب
-    String cleanedText = text.replaceAll(RegExp(r'[^0-9.-]'), '');
+  bool _isBondExpired(Map<String, dynamic> data) {
+    final expiry = _parseBondExpiry(data['bond_expiry_date']);
+    if (expiry == null) return false;
+    final today = DateTime.now();
+    return !DateTime(expiry.year, expiry.month, expiry.day)
+        .isAfter(DateTime(today.year, today.month, today.day));
+  }
 
-    // تحويل النص إلى رقم
+  DateTime? _parseBondExpiry(dynamic value) {
+    if (value == null || value.toString().trim().isEmpty) return null;
+    if (value is Timestamp) return value.toDate();
+    final text = value.toString().trim();
+    final parsed = DateTime.tryParse(text);
+    if (parsed != null) return parsed;
+    final parts = text.split(RegExp(r'[/.-]'));
+    if (parts.length != 3) return null;
+    final first = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final third = int.tryParse(parts[2]);
+    if (first == null || month == null || third == null) return null;
+    final yearFirst = first > 31;
+    final year = yearFirst ? first : third;
+    final day = yearFirst ? third : first;
+    if (year < 100 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    return date.year == year && date.month == month && date.day == day
+        ? date
+        : null;
+  }
+
+  TableCell _buildDueCell(String text) {
+    String cleanedText = text.replaceAll(RegExp(r'[^0-9.-]'), '');
     double value = double.tryParse(cleanedText) ?? 0;
 
-    // تحديد اللون بناءً على القيمة
     Color textColor;
     if (value > 0) {
       textColor = Colors.red;
@@ -1053,14 +1268,7 @@ class _InstallmentCustomersScreenState
       child: Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Center(
-          child: Text(
-            text, // نستخدم النص الأصلي للعرض
-            style: TextStyle(
-              // fontWeight: FontWeight.bold,
-              fontSize: 14,
-              color: textColor,
-            ),
-          ),
+          child: Text(text, style: TextStyle(fontSize: 14, color: textColor)),
         ),
       ),
     );
@@ -1087,9 +1295,7 @@ class _InstallmentCustomersScreenState
       ).showSnackBar(const SnackBar(content: Text('الخط العربي غير محمل')));
       return;
     }
-
     setState(() => _isGeneratingPdf = true);
-
     try {
       final fontData = await rootBundle.load(
         'assets/fonts/Amiri/Amiri-Regular.ttf',
@@ -1118,7 +1324,6 @@ class _InstallmentCustomersScreenState
       final arabicFont = pdfLib.Font.ttf(fontData.buffer.asByteData());
       var customers = params['customers'] as List<DocumentSnapshot>;
 
-      // ترتيب العملاء من الأقدم إلى الأحدث حسب timestamp
       customers.sort((a, b) {
         final aTimestamp =
             (a.data() as Map<String, dynamic>)['timestamp'] ?? Timestamp(0, 0);
@@ -1131,7 +1336,7 @@ class _InstallmentCustomersScreenState
       final totalPages = (customers.length / 10).ceil();
       int currentRow = 0;
 
-      // صفحة الملخص الأولى
+      // صفحة الملخص
       pdf.addPage(
         pdfLib.Page(
           pageFormat: PdfPageFormat.a4.landscape,
@@ -1166,7 +1371,7 @@ class _InstallmentCustomersScreenState
         ),
       );
 
-      // صفحات الجدول الرئيسي
+      // صفحات الجدول
       while (currentRow < customers.length) {
         final end =
             (currentRow + 10 < customers.length)
@@ -1191,7 +1396,6 @@ class _InstallmentCustomersScreenState
                 ],
           ),
         );
-
         currentRow = end;
       }
 
@@ -1205,7 +1409,6 @@ class _InstallmentCustomersScreenState
     List<DocumentSnapshot> customers,
     pdfLib.Font arabicFont,
   ) {
-    // حساب الإجماليات
     double totalPromissory = 0;
     double totalPaid = 0;
     double totalRemaining = 0;
@@ -1303,7 +1506,6 @@ class _InstallmentCustomersScreenState
           9: pdfLib.FixedColumnWidth(70),
         },
         children: [
-          // Header Row
           pdfLib.TableRow(
             decoration: pdfLib.BoxDecoration(color: PdfColors.grey300),
             children: [
@@ -1319,7 +1521,6 @@ class _InstallmentCustomersScreenState
               _buildtPdfHeaderCell('آخر تعديل', arabicFont),
             ],
           ),
-          // Data Rows
           ...customers.map((doc) {
             final data = doc.data() as Map<String, dynamic>;
             final dueAmount =
@@ -1331,7 +1532,6 @@ class _InstallmentCustomersScreenState
                     ? PdfColors.green
                     : PdfColors.black;
 
-            // تنسيق تاريخ last_update
             String lastUpdate = '---';
             if (data['last_update'] != null) {
               if (data['last_update'] is Timestamp) {
@@ -1416,7 +1616,7 @@ class _InstallmentCustomersScreenState
         style: pdfLib.TextStyle(
           fontWeight: pdfLib.FontWeight.bold,
           font: arabicFont,
-          fontSize: 10, // تم تعيين حجم الخط هنا مباشرة
+          fontSize: 10,
         ),
         textAlign: pdfLib.TextAlign.center,
       ),
@@ -1428,10 +1628,7 @@ class _InstallmentCustomersScreenState
       padding: const pdfLib.EdgeInsets.all(4),
       child: pdfLib.Text(
         text,
-        style: pdfLib.TextStyle(
-          font: arabicFont,
-          fontSize: 10, // تم تعيين حجم الخط هنا مباشرة
-        ),
+        style: pdfLib.TextStyle(font: arabicFont, fontSize: 10),
         textAlign: pdfLib.TextAlign.center,
       ),
     );
@@ -1457,7 +1654,6 @@ class _InstallmentCustomersScreenState
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
-
     if (result != null) {
       final file = File(result);
       await file.writeAsBytes(pdfData);

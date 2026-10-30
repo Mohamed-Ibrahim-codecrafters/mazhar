@@ -1683,7 +1683,7 @@ class _HouseExpensesScreenState extends State<HouseExpensesScreen> {
   //     body: Padding(
   //       padding: EdgeInsets.all(4.0),
   //       child: Column(
-  //         crossAxisAlignment: CrossAxisAlignment.start,
+  //         crossAxisAlignment: CrossAxisAlignment.center,
   //         children: [
   //           _buildSummaryCard('إجمالي المصروفات الكلية', totalExpenses),
   //           SizedBox(height: 5),
@@ -1784,7 +1784,7 @@ class _HouseExpensesScreenState extends State<HouseExpensesScreen> {
       body: Padding(
         padding: EdgeInsets.all(4.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             _buildSummaryCard('إجمالي المصروفات الشهرية', totalExpenses),
             SizedBox(height: 5),

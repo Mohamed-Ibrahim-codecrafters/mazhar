@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:su_hesapey25/drawer_menu.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:su_hesapey25/screens.dart/go_cash.dart';
+import 'package:su_hesapey25/screens.dart/thousands_separator_input_formatter.dart';
 
 class CashScreen extends StatefulWidget {
   CashScreen({super.key});
@@ -83,17 +84,17 @@ class _CashScreenState extends State<CashScreen> {
 
   void _calculateValues() {
     setState(() {
-      double count = double.tryParse(controllers[1].text) ?? 0;
-      double purchaseValue = double.tryParse(controllers[6].text) ?? 0;
-      double purchaseExpenses = double.tryParse(controllers[7].text) ?? 0;
-      double saleValue = double.tryParse(controllers[12].text) ?? 0;
-      double saleExpenses = double.tryParse(controllers[13].text) ?? 0;
+      double count = parseFormattedNumber(controllers[1].text);
+      double purchaseValue = parseFormattedNumber(controllers[6].text);
+      double purchaseExpenses = parseFormattedNumber(controllers[7].text);
+      double saleValue = parseFormattedNumber(controllers[12].text);
+      double saleExpenses = parseFormattedNumber(controllers[13].text);
 
       double netPurchase = (purchaseValue * count) + purchaseExpenses;
-      controllers[8].text = netPurchase.toStringAsFixed(2);
+      controllers[8].text = _formatMoney(netPurchase);
 
       double netSale = (saleValue * count) - saleExpenses;
-      controllers[14].text = netSale.toStringAsFixed(2);
+      controllers[14].text = _formatMoney(netSale);
     });
   }
 
@@ -130,19 +131,19 @@ class _CashScreenState extends State<CashScreen> {
 
   void _calculateTotalProfit() {
     setState(() {
-      double netPurchase = double.tryParse(controllers[8].text) ?? 0;
-      double netSale = double.tryParse(controllers[14].text) ?? 0;
+      double netPurchase = parseFormattedNumber(controllers[8].text);
+      double netSale = parseFormattedNumber(controllers[14].text);
       double totalProfit = netSale - netPurchase;
-      controllers[17].text = totalProfit.toStringAsFixed(2);
+      controllers[17].text = _formatMoney(totalProfit);
       _calculateAnnualAndMonthlyProfit();
     });
   }
 
   void _calculateAnnualAndMonthlyProfit() {
     setState(() {
-      double totalProfit = double.tryParse(controllers[17].text) ?? 0;
-      double stayDurationInDays = double.tryParse(controllers[18].text) ?? 0;
-      double netPurchase = double.tryParse(controllers[8].text) ?? 0;
+      double totalProfit = parseFormattedNumber(controllers[17].text);
+      double stayDurationInDays = parseFormattedNumber(controllers[18].text);
+      double netPurchase = parseFormattedNumber(controllers[8].text);
 
       // حساب النسبة المئوية بغض النظر عن مدة البقاء
       if (netPurchase > 0) {
@@ -162,13 +163,13 @@ class _CashScreenState extends State<CashScreen> {
         if (stayDurationInYears < 1) {
           controllers[16].text = "-";
         } else {
-          controllers[16].text = annualProfit.toStringAsFixed(2);
+          controllers[16].text = _formatMoney(annualProfit);
         }
 
         if (stayDurationInMonths < 1) {
           controllers[15].text = "-";
         } else {
-          controllers[15].text = monthlyProfit.toStringAsFixed(2);
+          controllers[15].text = _formatMoney(monthlyProfit);
         }
       } else {
         controllers[16].text = "";
@@ -194,20 +195,20 @@ class _CashScreenState extends State<CashScreen> {
       "showroom_sale": controllers[10].text,
       "buyer": controllers[9].text,
       "notes": controllers[22].text,
-      "quantity": double.tryParse(controllers[1].text) ?? 0,
-      "purchase_value": double.tryParse(controllers[6].text) ?? 0,
-      "purchase_expenses": double.tryParse(controllers[7].text) ?? 0,
-      "net_purchase": double.tryParse(controllers[8].text) ?? 0,
-      "sale_value": double.tryParse(controllers[12].text) ?? 0,
-      "sale_expenses": double.tryParse(controllers[13].text) ?? 0,
-      "net_sale": double.tryParse(controllers[14].text) ?? 0,
-      "monthly_profit": double.tryParse(controllers[15].text) ?? 0,
-      "annual_profit": double.tryParse(controllers[16].text) ?? 0,
-      "total_profit": double.tryParse(controllers[17].text) ?? 0,
-      "stay_duration_days": double.tryParse(controllers[18].text) ?? 0,
-      "stay_duration_months": double.tryParse(controllers[19].text) ?? 0,
-      "stay_duration_years": double.tryParse(controllers[20].text) ?? 0,
-      "percentage": double.tryParse(controllers[21].text) ?? 0,
+      "quantity": parseFormattedNumber(controllers[1].text),
+      "purchase_value": parseFormattedNumber(controllers[6].text),
+      "purchase_expenses": parseFormattedNumber(controllers[7].text),
+      "net_purchase": parseFormattedNumber(controllers[8].text),
+      "sale_value": parseFormattedNumber(controllers[12].text),
+      "sale_expenses": parseFormattedNumber(controllers[13].text),
+      "net_sale": parseFormattedNumber(controllers[14].text),
+      "monthly_profit": parseFormattedNumber(controllers[15].text),
+      "annual_profit": parseFormattedNumber(controllers[16].text),
+      "total_profit": parseFormattedNumber(controllers[17].text),
+      "stay_duration_days": parseFormattedNumber(controllers[18].text),
+      "stay_duration_months": parseFormattedNumber(controllers[19].text),
+      "stay_duration_years": parseFormattedNumber(controllers[20].text),
+      "percentage": parseFormattedNumber(controllers[21].text),
       "timestamp": FieldValue.serverTimestamp(),
     };
 
@@ -454,7 +455,11 @@ class _CashScreenState extends State<CashScreen> {
           border: OutlineInputBorder(),
           contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 10),
         ),
-        keyboardType: TextInputType.number,
+        keyboardType: TextInputType.numberWithOptions(decimal: true),
+        inputFormatters:
+            [6, 7, 12, 13].contains(index)
+                ? [ThousandsSeparatorInputFormatter()]
+                : const [],
         onChanged: (value) {
           if ([1, 6, 7, 12, 13].contains(index)) {
             _calculateValues();
@@ -472,7 +477,7 @@ class _CashScreenState extends State<CashScreen> {
       child: Padding(
         padding: EdgeInsets.all(12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
               title,
@@ -619,8 +624,11 @@ class _CashScreenState extends State<CashScreen> {
     );
   }
 
+  String _formatMoney(double value) =>
+      NumberFormat('#,##0.##', 'en_US').format(value);
+
   String formatNumber(dynamic value) {
-    final numberFormat = NumberFormat('#,##0.##', 'ar');
+    final numberFormat = NumberFormat('#,##0.##', 'en_US');
 
     try {
       if (value is num) {

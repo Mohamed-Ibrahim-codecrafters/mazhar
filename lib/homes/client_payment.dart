@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:su_hesapey25/homes/client_details_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ClientPayment extends StatefulWidget {
   final DocumentSnapshot client;
@@ -54,14 +55,11 @@ class _PaymentsPageState extends State<ClientPayment> {
         double runningTotalFixed = 0.0;
         double runningTotalAdditional = 0.0;
 
-        // في دالة _loadPayments، قم بتعديل جزء إضافة الدفعات كالتالي:
         for (var doc in paymentsSnapshot.docs) {
           final paymentData = doc.data();
-          final paidAmount =
-              paymentData['paidAmount']; // لا نضع قيمة افتراضية هنا
+          final paidAmount = paymentData['paidAmount'];
           final fixedAmount = paymentData['fixedAmount'] ?? 0.0;
           final additionalAmount = paymentData['additionalAmount'] ?? 0.0;
-          final paymentAmount = paymentData['paymentAmount'] ?? 0.0;
 
           runningTotalPaid += paidAmount ?? 0.0;
           runningTotalFixed += fixedAmount;
@@ -77,10 +75,10 @@ class _PaymentsPageState extends State<ClientPayment> {
                 paymentData['paymentDate'] != null
                     ? (paymentData['paymentDate'] as Timestamp).toDate()
                     : null,
-            'paidAmount': paymentData['paidAmount'], // قد تكون null
+            'paidAmount': paymentData['paidAmount'],
             'remainingAmount':
                 paymentData['paidAmount'] != null
-                    ? paymentData['remainingAmount'] // استخدم القيمة المحفوظة فقط إذا كان هناك سداد
+                    ? paymentData['remainingAmount']
                     : null,
             'fixedAmount': paymentData['fixedAmount'] ?? 0.0,
             'additionalAmount': paymentData['additionalAmount'] ?? 0.0,
@@ -196,8 +194,287 @@ class _PaymentsPageState extends State<ClientPayment> {
     }
   }
 
-  Future<void> _savePayments() async {
+  // ✅ دالة تعديل شهر وسنة الاستحقاق يدوياً
+  Future<void> _editDueDate(int index) async {
+    final payment = _payments[index];
+    final DateTime currentDate = payment['dueDate'] as DateTime;
+
+    int selectedMonth = currentDate.month;
+    int selectedYear = currentDate.year;
+
+    final result = await showDialog<Map<String, int>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text(
+                'تعديل شهر الاستحقاق',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'اختر الشهر والسنة:',
+                      style: TextStyle(fontFamily: 'Amiri', fontSize: 14),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        // ✅ مربع الشهر
+                        Expanded(
+                          child: Column(
+                            children: [
+                              const Text(
+                                'الشهر',
+                                style: TextStyle(
+                                  fontFamily: 'Amiri',
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: Colors.blue),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<int>(
+                                    value: selectedMonth,
+                                    isExpanded: true,
+                                    alignment: Alignment.center,
+                                    items: List.generate(12, (i) {
+                                      final m = i + 1;
+                                      return DropdownMenuItem<int>(
+                                        value: m,
+                                        child: Center(
+                                          child: Text(
+                                            DateFormat(
+                                              'MMMM',
+                                              'ar',
+                                            ).format(DateTime(2024, m, 1)),
+                                            style: const TextStyle(
+                                              fontFamily: 'Amiri',
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                    onChanged: (value) {
+                                      if (value != null) {
+                                        setDialogState(() {
+                                          selectedMonth = value;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        // ✅ مربع السنة
+                        Expanded(
+                          child: Column(
+                            children: [
+                              const Text(
+                                'السنة',
+                                style: TextStyle(
+                                  fontFamily: 'Amiri',
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: Colors.blue),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<int>(
+                                    value: selectedYear,
+                                    isExpanded: true,
+                                    alignment: Alignment.center,
+                                    items: List.generate(20, (i) {
+                                      final y = 2020 + i;
+                                      return DropdownMenuItem<int>(
+                                        value: y,
+                                        child: Center(
+                                          child: Text(
+                                            '$y',
+                                            style: const TextStyle(
+                                              fontFamily: 'Amiri',
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                    onChanged: (value) {
+                                      if (value != null) {
+                                        setDialogState(() {
+                                          selectedYear = value;
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    // ✅ معاينة التاريخ الجديد
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.blue[50],
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'التاريخ الجديد: $selectedYear - ${selectedMonth.toString().padLeft(2, '0')}',
+                        style: const TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actionsAlignment: MainAxisAlignment.spaceAround,
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, null),
+                  child: const Text(
+                    'إلغاء',
+                    style: TextStyle(fontFamily: 'Amiri', color: Colors.grey),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(dialogContext, {
+                      'month': selectedMonth,
+                      'year': selectedYear,
+                    });
+                  },
+                  child: const Text(
+                    'حفظ',
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted || result == null) return;
+
+    final newYear = result['year']!;
+    final newMonth = result['month']!;
+    final editedSerial = _serialOf(payment, index + 1);
+    final followingPayments = _payments
+        .where((item) => _serialOf(item, -1) > editedSerial)
+        .toList()
+      ..sort(
+        (first, second) =>
+            _serialOf(first, -1).compareTo(_serialOf(second, -1)),
+      );
+
+    var applyToFollowing = false;
+    if (followingPayments.isNotEmpty) {
+      final shouldApply = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text(
+            'تطبيق التغيير على الأقساط التالية؟',
+            textAlign: TextAlign.center,
+          ),
+          content: Text(
+            'تم تغيير استحقاق القسط رقم $editedSerial إلى '
+            '${newMonth.toString().padLeft(2, '0')}/$newYear. '
+            'هل تريد إعادة ترتيب الشهور التالية شهريًا؟',
+            textAlign: TextAlign.center,
+          ),
+          actionsAlignment: MainAxisAlignment.spaceEvenly,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('لا، هذا القسط فقط'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('نعم، أعد التسلسل'),
+            ),
+          ],
+        ),
+      );
+
+      if (!mounted || shouldApply == null) return;
+      applyToFollowing = shouldApply;
+    }
+
+    setState(() {
+      _payments[index]['dueDate'] = _dateInMonth(
+        newYear,
+        newMonth,
+        currentDate.day,
+      );
+
+      if (applyToFollowing) {
+        for (var i = 0; i < followingPayments.length; i++) {
+          final followingPayment = followingPayments[i];
+          final followingIndex = _payments.indexOf(followingPayment);
+          if (followingIndex == -1) continue;
+
+          final previousDueDate = followingPayment['dueDate'] as DateTime;
+          followingPayment['dueDate'] = _dateInMonth(
+            newYear,
+            newMonth + i + 1,
+            previousDueDate.day,
+          );
+        }
+      }
+    });
+  }
+
+  int _serialOf(Map<String, dynamic> payment, int fallback) {
+    final serial = payment['serial'];
+    if (serial is num) return serial.toInt();
+    return int.tryParse(serial?.toString() ?? '') ?? fallback;
+  }
+
+  DateTime _dateInMonth(int year, int month, int day) {
+    final lastDayOfMonth = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, day > lastDayOfMonth ? lastDayOfMonth : day);
+  }
+
+  Future<void> _savePayments({bool notify = false}) async {
     if (_isSaving) return;
+
     setState(() => _isSaving = true);
 
     try {
@@ -207,13 +484,11 @@ class _PaymentsPageState extends State<ClientPayment> {
           .doc(widget.client.id)
           .collection('payments');
 
-      // حذف المدفوعات القديمة أولاً
       final oldPayments = await paymentsRef.get();
       for (var doc in oldPayments.docs) {
         batch.delete(doc.reference);
       }
 
-      // حفظ المدفوعات الجديدة
       for (var payment in _payments) {
         final docRef = paymentsRef.doc();
         final paidAmount =
@@ -231,9 +506,7 @@ class _PaymentsPageState extends State<ClientPayment> {
           'paymentDate': payment['paymentDate'],
           'paidAmount': paidAmount,
           'remainingAmount':
-              paidAmount != null
-                  ? payment['paymentAmount'] - paidAmount
-                  : null, // لا تحفظ قيمة للمتبقي إذا لم يكن هناك سداد
+              paidAmount != null ? payment['paymentAmount'] - paidAmount : null,
           'fixedAmount': payment['fixedAmount'],
           'additionalAmount': payment['additionalAmount'],
           'notes': payment['notes'],
@@ -241,7 +514,6 @@ class _PaymentsPageState extends State<ClientPayment> {
         });
       }
 
-      // تحديث المستند الرئيسي
       batch.update(widget.client.reference, {
         'totalPaid': _totalPaid,
         'totalRemaining': _totalRemaining,
@@ -257,6 +529,10 @@ class _PaymentsPageState extends State<ClientPayment> {
         _showSuccessDialog = true;
       });
 
+      if (notify) {
+        await _sendWhatsAppNotification();
+      }
+
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) setState(() => _showSuccessDialog = false);
       });
@@ -265,6 +541,99 @@ class _PaymentsPageState extends State<ClientPayment> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('خطأ في حفظ البيانات: ${e.toString()}')),
       );
+    }
+  }
+
+  Future<void> _sendWhatsAppNotification() async {
+    try {
+      String rawPhone = "";
+
+      try {
+        final doc =
+            await FirebaseFirestore.instance
+                .collection('added_clients')
+                .doc(widget.client.id)
+                .get();
+
+        if (doc.exists) {
+          final data = doc.data()!;
+          rawPhone = (data["phone"] ?? "").toString().trim();
+          print("📱 الرقم من Firestore: $rawPhone");
+        }
+      } catch (e) {
+        print("❌ خطأ في قراءة الرقم من Firestore: $e");
+      }
+
+      if (rawPhone.isEmpty) {
+        rawPhone = (widget.client['phone'] ?? '').toString().trim();
+        print("📱 الرقم من widget.client: $rawPhone");
+      }
+
+      if (rawPhone.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                '⚠️ رقم الجوال غير مسجل في قاعدة البيانات',
+                style: TextStyle(fontFamily: 'Amiri'),
+              ),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+
+      String phone = rawPhone.replaceAll(RegExp(r'[^\d]'), '').trim();
+
+      if (phone.startsWith('0')) {
+        phone = phone.substring(1);
+      }
+
+      const String countryCode = '966';
+      if (!phone.startsWith(countryCode)) {
+        phone = '$countryCode$phone';
+      }
+
+      print("📱 الرقم النهائي: $phone");
+
+      const String message =
+          'عزيزى العميل ..... تم تحديث سداد الايجار الخاص بكم ؛ يمكنكم مراجعة ذلك الرابط للتاكد:\n'
+          'https://al-mazhar25.web.app/';
+
+      final String whatsappUrl =
+          'https://wa.me/$phone?text=${Uri.encodeComponent(message)}';
+
+      final Uri uri = Uri.parse(whatsappUrl);
+
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw Exception('Could not launch WhatsApp');
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              '✅ تم فتح واتساب مع الرسالة الجاهزة',
+              style: TextStyle(fontFamily: 'Amiri'),
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      print("❌ خطأ في إرسال الواتساب: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '⚠️ لم نتمكن من فتح واتساب: $e',
+              style: const TextStyle(fontFamily: 'Amiri'),
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
     }
   }
 
@@ -422,7 +791,6 @@ class _PaymentsPageState extends State<ClientPayment> {
   Widget _buildHeaderCell(String text, double width) {
     return Container(
       width: width,
-      // padding: const EdgeInsets.symmetric(vertical: 8),
       alignment: Alignment.center,
       child: Text(
         text,
@@ -462,8 +830,48 @@ class _PaymentsPageState extends State<ClientPayment> {
         centerTitle: true,
         actions: [
           IconButton(
+            icon:
+                _isSaving
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : const Icon(Icons.save),
+            color: Colors.white,
+            tooltip: 'حفظ فقط',
+            onPressed: _isSaving ? null : () => _savePayments(),
+          ),
+          IconButton(
+            icon: const Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(Icons.chat_bubble, color: Color(0xFF25D366), size: 30),
+                Icon(Icons.call, color: Colors.white, size: 15),
+              ],
+            ),
+            tooltip: 'حفظ وإرسال إشعار واتساب',
+            onPressed: _isSaving ? null : () => _savePayments(notify: true),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add),
+            color: Colors.white,
+            tooltip: 'إضافة دفعة',
+            onPressed: _addNewPayment,
+          ),
+          IconButton(
+            icon: const Icon(Icons.archive),
+            color: Colors.white,
+            tooltip: 'نقل للمؤرشفة',
+            onPressed: _moveToExpiredPayments,
+          ),
+          IconButton(
             icon: const Icon(Icons.person),
             color: Colors.white,
+            tooltip: 'تفاصيل العميل',
             onPressed: () {
               Navigator.push(
                 context,
@@ -505,10 +913,7 @@ class _PaymentsPageState extends State<ClientPayment> {
                               columns: [
                                 DataColumn(label: _buildHeaderCell('م', 20)),
                                 DataColumn(
-                                  label: _buildHeaderCell(
-                                    'تاريخ الاستحقاق',
-                                    100,
-                                  ),
+                                  label: _buildHeaderCell('شهر الاستحقاق', 110),
                                 ),
                                 DataColumn(
                                   label: _buildHeaderCell('مبلغ الدفعة', 90),
@@ -563,7 +968,7 @@ class _PaymentsPageState extends State<ClientPayment> {
                               ),
                               columns: [
                                 DataColumn(label: Container(width: 20)),
-                                DataColumn(label: Container(width: 100)),
+                                DataColumn(label: Container(width: 110)),
                                 DataColumn(label: Container(width: 90)),
                                 DataColumn(label: Container(width: 90)),
                                 DataColumn(label: Container(width: 175)),
@@ -587,16 +992,39 @@ class _PaymentsPageState extends State<ClientPayment> {
                                         ),
                                       ),
                                     ),
+                                    // ✅ خلية شهر الاستحقاق مع زر التعديل
                                     DataCell(
                                       Center(
-                                        child: Text(
-                                          DateFormat(
-                                            'yyyy-MM-dd',
-                                          ).format(payment['dueDate']),
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontFamily: 'Amiri',
-                                          ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                DateFormat(
+                                                  'yyyy-MM',
+                                                ).format(payment['dueDate']),
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontFamily: 'Amiri',
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 2),
+                                            InkWell(
+                                              onTap: () => _editDueDate(index),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                              child: const Padding(
+                                                padding: EdgeInsets.all(2),
+                                                child: Icon(
+                                                  Icons.edit_calendar,
+                                                  size: 16,
+                                                  color: Colors.blue,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -655,7 +1083,6 @@ class _PaymentsPageState extends State<ClientPayment> {
                                                     .replaceAll(',', '')
                                                     .replaceAll('٬', '');
                                                 if (text.isEmpty) {
-                                                  // إذا كان الحقل فارغاً، نعتبره null
                                                   setState(() {
                                                     payment['paidAmount'] =
                                                         null;
@@ -732,7 +1159,6 @@ class _PaymentsPageState extends State<ClientPayment> {
                                         ),
                                       ),
                                     ),
-
                                     DataCell(
                                       Center(
                                         child: Row(
@@ -830,9 +1256,7 @@ class _PaymentsPageState extends State<ClientPayment> {
                                                             : Colors.green,
                                                   ),
                                                 )
-                                                : const Text(
-                                                  '',
-                                                ), // عرض فارغ إذا لم يكن هناك سداد
+                                                : const Text(''),
                                       ),
                                     ),
                                     DataCell(
@@ -996,35 +1420,6 @@ class _PaymentsPageState extends State<ClientPayment> {
                 ),
               ),
             ),
-        ],
-      ),
-      floatingActionButton: Wrap(
-        direction: Axis.vertical,
-        spacing: 16,
-        children: [
-          FloatingActionButton(
-            mini: true,
-            onPressed: _savePayments,
-            child:
-                _isSaving
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Icon(Icons.save),
-            backgroundColor: _isSaving ? Colors.grey : Colors.blue.shade800,
-          ),
-          FloatingActionButton(
-            mini: true,
-            onPressed: _addNewPayment,
-            heroTag: 'add_payment',
-            child: const Icon(Icons.add),
-            backgroundColor: const Color.fromARGB(255, 32, 120, 35),
-          ),
-          FloatingActionButton(
-            mini: true,
-            onPressed: _moveToExpiredPayments,
-            heroTag: 'move_to_expired',
-            child: const Icon(Icons.archive),
-            backgroundColor: Colors.red,
-          ),
         ],
       ),
     );

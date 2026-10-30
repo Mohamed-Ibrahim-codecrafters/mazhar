@@ -145,6 +145,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:su_hesapey25/edit_login.dart';
+import 'package:su_hesapey25/homes/ReportsDashboard.dart';
 import 'package:su_hesapey25/homes/add_expense.dart';
 import 'package:su_hesapey25/homes/addclient.dart';
 import 'package:su_hesapey25/homes/dashbord.dart';
@@ -155,7 +156,7 @@ import 'package:su_hesapey25/homes/homeslist.dart';
 import 'package:su_hesapey25/homes/lands.dart';
 import 'package:su_hesapey25/homes/summary.dart';
 import 'package:su_hesapey25/installments_splash.dart';
-import 'package:su_hesapey25/login.dart'; // تأكد من استيراد شاشة تسجيل الدخول
+import 'package:su_hesapey25/login.dart';
 
 class MainScaffold extends StatefulWidget {
   const MainScaffold({super.key});
@@ -177,6 +178,7 @@ class _MainScaffoldState extends State<MainScaffold> {
     const ExpensesPage(),
     const LandsPage(),
     const SummaryPage(),
+    const ReportsDashboard(),
   ];
 
   final List<String> _titles = [
@@ -189,6 +191,7 @@ class _MainScaffoldState extends State<MainScaffold> {
     'قائمة المصروفات',
     'الأراضى والعقارات',
     'ملخص العقارات',
+    'تقارير برنامج العقارات',
   ];
 
   final List<IconData> _icons = [
@@ -201,6 +204,7 @@ class _MainScaffoldState extends State<MainScaffold> {
     Icons.receipt,
     Icons.landscape,
     Icons.summarize,
+    Icons.picture_as_pdf,
   ];
 
   void _navigate(int index) {

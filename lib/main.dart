@@ -108,6 +108,8 @@ class Hesapey extends StatelessWidget {
 }
 
 class MyWindowListener extends wm.WindowListener {
+  bool _isClosing = false;
+
   // @override
   // void onWindowClose() async {
   //   bool shouldClose = await showExitConfirmationDialog();
@@ -117,12 +119,13 @@ class MyWindowListener extends wm.WindowListener {
   // }
   @override
   void onWindowClose() async {
+    if (_isClosing) return;
+
     final shouldClose = await showExitConfirmationDialog();
     if (shouldClose) {
-      // أغلق النافذة مباشرة بدون await لتقليل التأخير
-      wm.windowManager.destroy();
-      // أو يمكنك فرض الخروج من التطبيق:
-      // exit(0);
+      _isClosing = true;
+      await wm.windowManager.setPreventClose(false);
+      await wm.windowManager.close();
     }
   }
 

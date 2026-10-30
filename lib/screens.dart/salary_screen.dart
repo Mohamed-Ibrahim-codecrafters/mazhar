@@ -1363,7 +1363,7 @@ class _HouseExpensesScreenState extends State<SalaryScreen> {
       body: Padding(
         padding: EdgeInsets.all(4.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             _buildSummaryCard('إجمالي الراتب الشهرى', totalExpenses),
             SizedBox(height: 5),

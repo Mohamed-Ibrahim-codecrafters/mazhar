@@ -1362,7 +1362,7 @@ class _ShowroomAccountScreenState extends State<ShowroomAccountScreen> {
                 const SizedBox(height: 16),
                 Expanded(
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       _buildTransactionsTable(incomeTransactions, true),
                       _buildTransactionsTable(expenseTransactions, false),

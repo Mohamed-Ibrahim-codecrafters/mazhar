@@ -99,32 +99,39 @@ class _SummaryPageState extends State<SummaryPage> {
         double fixed = 0.0;
         double additional = 0.0;
 
+        // معالجة العملاء الحاليين بأمان
         for (var client in clientsQuery.docs) {
-          paid += _parseNumber(client['totalPaid']);
-          remaining += _parseNumber(client['totalRemaining']);
-          fixed += _parseNumber(client['totalFixed']);
-          additional += _parseNumber(client['totalAdditional']);
+          paid += _parseNumber(client.data()['totalPaid']);
+          remaining += _parseNumber(client.data()['totalRemaining']);
+          fixed += _parseNumber(
+            client.data()['totalFixed'] ?? 0.0,
+          ); // القيمة الافتراضية
+          additional += _parseNumber(
+            client.data()['totalAdditional'] ?? 0.0,
+          ); // القيمة الافتراضية
         }
 
+        // معالجة العملاء السابقين بأمان
         for (var exClient in exClientsQuery.docs) {
-          paid += _parseNumber(exClient['totalPaid']);
-          remaining += _parseNumber(exClient['totalRemaining']);
-          fixed += _parseNumber(exClient['totalFixed']);
-          additional += _parseNumber(exClient['totalAdditional']);
+          paid += _parseNumber(exClient.data()['totalPaid']);
+          remaining += _parseNumber(exClient.data()['totalRemaining']);
+          fixed += _parseNumber(
+            exClient.data()['totalFixed'] ?? 0.0,
+          ); // القيمة الافتراضية
+          additional += _parseNumber(
+            exClient.data()['totalAdditional'] ?? 0.0,
+          ); // القيمة الافتراضية
         }
 
         double expenses = 0.0;
         final expensesQuery =
             await FirebaseFirestore.instance
                 .collection('expenses')
-                .where(
-                  'property',
-                  isEqualTo: propertyName,
-                ) // تغيير من 'name' إلى 'property'
+                .where('property', isEqualTo: propertyName)
                 .get();
 
         for (var expense in expensesQuery.docs) {
-          expenses += _parseNumber(expense['amount']);
+          expenses += _parseNumber(expense.data()['amount']);
         }
 
         double total = paid + fixed + additional;
@@ -168,13 +175,132 @@ class _SummaryPageState extends State<SummaryPage> {
       );
     }
   }
+  // Future<void> _fetchProperties() async {
+  //   try {
+  //     final propertiesSnapshot =
+  //         await FirebaseFirestore.instance
+  //             .collection('added_homes')
+  //             .orderBy('timestamp', descending: false)
+  //             .get();
 
+  //     if (propertiesSnapshot.docs.isEmpty) {
+  //       setState(() => _isLoading = false);
+  //       return;
+  //     }
+
+  //     List<Map<String, dynamic>> properties = [];
+  //     Map<String, dynamic> totals = {
+  //       'paid': 0.0,
+  //       'remaining': 0.0,
+  //       'fixed': 0.0,
+  //       'additional': 0.0,
+  //       'total': 0.0,
+  //       'expenses': 0.0,
+  //       'net': 0.0,
+  //     };
+
+  //     for (var propertyDoc in propertiesSnapshot.docs) {
+  //       final propertyName = propertyDoc['name'] as String;
+
+  //       final clientsQuery =
+  //           await FirebaseFirestore.instance
+  //               .collection('added_clients')
+  //               .where('propertyName', isEqualTo: propertyName)
+  //               .get();
+
+  //       final exClientsQuery =
+  //           await FirebaseFirestore.instance
+  //               .collection('ex-clients')
+  //               .where('propertyName', isEqualTo: propertyName)
+  //               .get();
+
+  //       double paid = 0.0;
+  //       double remaining = 0.0;
+  //       double fixed = 0.0;
+  //       double additional = 0.0;
+
+  //       for (var client in clientsQuery.docs) {
+  //         paid += _parseNumber(client['totalPaid']);
+  //         remaining += _parseNumber(client['totalRemaining']);
+  //         fixed += _parseNumber(client['totalFixed']);
+  //         additional += _parseNumber(client['totalAdditional']);
+  //       }
+
+  //       for (var exClient in exClientsQuery.docs) {
+  //         paid += _parseNumber(exClient['totalPaid']);
+  //         remaining += _parseNumber(exClient['totalRemaining']);
+  //         fixed += _parseNumber(exClient['totalFixed']);
+  //         additional += _parseNumber(exClient['totalAdditional']);
+  //       }
+
+  //       double expenses = 0.0;
+  //       final expensesQuery =
+  //           await FirebaseFirestore.instance
+  //               .collection('expenses')
+  //               .where(
+  //                 'property',
+  //                 isEqualTo: propertyName,
+  //               ) // تغيير من 'name' إلى 'property'
+  //               .get();
+
+  //       for (var expense in expensesQuery.docs) {
+  //         expenses += _parseNumber(expense['amount']);
+  //       }
+
+  //       double total = paid + fixed + additional;
+  //       double net = total - expenses;
+
+  //       properties.add({
+  //         'name': propertyName,
+  //         'paid': paid,
+  //         'remaining': remaining,
+  //         'fixed': fixed,
+  //         'additional': additional,
+  //         'total': total,
+  //         'expenses': expenses,
+  //         'net': net,
+  //       });
+
+  //       totals['paid'] += paid;
+  //       totals['remaining'] += remaining;
+  //       totals['fixed'] += fixed;
+  //       totals['additional'] += additional;
+  //       totals['total'] += total;
+  //       totals['expenses'] += expenses;
+  //       totals['net'] += net;
+  //     }
+
+  //     setState(() {
+  //       _properties = properties;
+  //       _totals = totals;
+  //       _isLoading = false;
+  //     });
+  //   } catch (e) {
+  //     setState(() => _isLoading = false);
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(
+  //         content: Text(
+  //           "حدث خطأ أثناء جلب البيانات: $e",
+  //           style: const TextStyle(fontFamily: 'Amiri'),
+  //         ),
+  //         backgroundColor: Colors.red,
+  //       ),
+  //     );
+  //   }
+  // }
   double _parseNumber(dynamic value) {
     if (value == null) return 0.0;
+    if (value == '') return 0.0;
     return value is num
         ? value.toDouble()
         : double.tryParse(value.toString()) ?? 0.0;
   }
+  // double _parseNumber(dynamic value) {
+  //   if (value == null) return 0.0;
+  //   return value is num
+  //       ? value.toDouble()
+  //       : double.tryParse(value.toString()) ?? 0.0;
+  // }
 
   String _formatNumber(dynamic value) {
     try {

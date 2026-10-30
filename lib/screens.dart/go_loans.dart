@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:su_hesapey25/screens.dart/ExLoansListScreen.dart';
 import 'package:su_hesapey25/screens.dart/loans_customrs.dart';
 import 'package:su_hesapey25/screens.dart/loans_screen.dart';
 
@@ -168,13 +169,27 @@ class _Go_LoansState extends State<Go_Loans> {
                   const SizedBox(height: 20),
                   _buildCard(
                     context,
-                    title: 'قائمة القروض الحسنة',
+                    title: 'قائمة القروض الحسنة الجارية',
                     icon: Icons.list_alt,
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => LoansListScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  _buildCard(
+                    context,
+                    title: 'قائمة القروض الحسنة المنتهية',
+                    icon: Icons.list_alt,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ExLoansListScreen(),
                         ),
                       );
                     },

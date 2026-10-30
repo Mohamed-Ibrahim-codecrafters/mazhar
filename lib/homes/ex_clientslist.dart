@@ -28,6 +28,19 @@ class _ClientListPageState extends State<ExClientslist> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // appBar: AppBar(
+      //   centerTitle: true,
+      //   title: const Text(
+      //     'قائمة العملاء المنتهيين',
+      //     style: TextStyle(
+      //       fontSize: 30,
+      //       color: Colors.yellow,
+      //       fontFamily: 'Amiri',
+      //     ),
+      //   ),
+      //   backgroundColor: Color(0xFF1E3A8A),
+      //   iconTheme: const IconThemeData(color: Colors.white),
+      // ),
       appBar: AppBar(
         centerTitle: true,
         title: const Text(
@@ -38,8 +51,27 @@ class _ClientListPageState extends State<ExClientslist> {
             fontFamily: 'Amiri',
           ),
         ),
-        backgroundColor: Color(0xFF1E3A8A),
+        backgroundColor: const Color(0xFF1E3A8A),
         iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          // زر إنشاء PDF
+          IconButton(
+            icon:
+                _isGeneratingPdf
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                    : const Icon(Icons.picture_as_pdf),
+            color: Colors.white,
+            tooltip: 'إنشاء PDF لجميع العملاء',
+            onPressed: _isGeneratingPdf ? null : () => _generatePdf(),
+          ),
+        ],
       ),
       body: Stack(
         children: [
@@ -100,10 +132,15 @@ class _ClientListPageState extends State<ExClientslist> {
                     ),
                     Expanded(
                       child: StreamBuilder<QuerySnapshot>(
+                        // stream:
+                        //     FirebaseFirestore.instance
+                        //         .collection('ex-clients')
+                        //         .orderBy('timestamp', descending: false)
+                        //         .snapshots(),
                         stream:
                             FirebaseFirestore.instance
                                 .collection('ex-clients')
-                                .orderBy('timestamp', descending: false)
+                                .orderBy('transferred_at', descending: false)
                                 .snapshots(),
                         builder: (context, snapshot) {
                           if (snapshot.connectionState ==
@@ -239,16 +276,16 @@ class _ClientListPageState extends State<ExClientslist> {
             ),
         ],
       ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: FloatingActionButton(
-          mini: true,
-          onPressed: _isGeneratingPdf ? null : () => _generatePdf(),
-          child: const Icon(Icons.picture_as_pdf),
-          backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.red,
-          tooltip: 'إنشاء PDF لجميع العملاء',
-        ),
-      ),
+      // floatingActionButton: Padding(
+      //   padding: const EdgeInsets.all(8.0),
+      //   child: FloatingActionButton(
+      //     mini: true,
+      //     onPressed: _isGeneratingPdf ? null : () => _generatePdf(),
+      //     child: const Icon(Icons.picture_as_pdf),
+      //     backgroundColor: _isGeneratingPdf ? Colors.grey : Colors.red,
+      //     tooltip: 'إنشاء PDF لجميع العملاء',
+      //   ),
+      // ),
     );
   }
 
@@ -270,12 +307,17 @@ class _ClientListPageState extends State<ExClientslist> {
     });
 
     try {
+      // final clientsSnapshot =
+      //     await FirebaseFirestore.instance
+      //         .collection('ex-clients')
+      //         .orderBy('timestamp', descending: false)
+      //         .get();
+
       final clientsSnapshot =
           await FirebaseFirestore.instance
               .collection('ex-clients')
-              .orderBy('timestamp', descending: false)
+              .orderBy('transferred_at', descending: false)
               .get();
-
       final allClients = clientsSnapshot.docs;
 
       if (allClients.isEmpty) {

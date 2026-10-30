@@ -50,11 +50,39 @@ class _ExpensesPageState extends State<ExpensesPage> {
 
   @override
   Widget build(BuildContext context) {
+    // return Scaffold(
     return Scaffold(
+      appBar: AppBar(
+        // centerTitle: true,
+        // title: const Text(
+        //   'سجل المصروفات',
+        //   style: TextStyle(
+        //     fontSize: 30,
+        //     color: Colors.yellow,
+        //     fontFamily: 'Amiri',
+        //   ),
+        // ),
+        // backgroundColor: const Color(0xFF1E3A8A),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(left: 16.0),
+            child: IconButton(
+              icon: const Icon(Icons.picture_as_pdf),
+              color: Colors.red,
+              iconSize: 30,
+              tooltip: 'إنشاء PDF للمصروفات',
+              onPressed: _generateExpensesPdf,
+            ),
+          ),
+        ],
+      ),
+
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            // padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.only(bottom: 8.0, left: 8.0, right: 8.0),
             child: TextField(
               decoration: InputDecoration(
                 hintText: 'ابحث باسم العقار...',
@@ -251,12 +279,12 @@ class _ExpensesPageState extends State<ExpensesPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        mini: true,
-        onPressed: _generateExpensesPdf,
-        child: const Icon(Icons.picture_as_pdf),
-        backgroundColor: Colors.red,
-      ),
+      // floatingActionButton: FloatingActionButton(
+      //   mini: true,
+      //   onPressed: _generateExpensesPdf,
+      //   child: const Icon(Icons.picture_as_pdf),
+      //   backgroundColor: Colors.red,
+      // ),
     );
   }
 

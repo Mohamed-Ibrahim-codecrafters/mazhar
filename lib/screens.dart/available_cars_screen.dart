@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:su_hesapey25/screens.dart/thousands_separator_input_formatter.dart';
 import 'package:su_hesapey25/dashboard_screen.dart';
 import 'package:su_hesapey25/drawer_menu.dart';
 import 'package:pdf/pdf.dart';
@@ -247,9 +248,9 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
             "الموديل": car['الموديل'],
             "المواصفات": car['المواصفات'],
             "العدد": int.parse(car['العدد'] ?? '0'),
-            "السعر": double.parse(car['السعر'] ?? '0'),
-            "المصروفات": double.parse(car['المصروفات'] ?? '0'),
-            "الإجمالي": double.parse(car['الإجمالي'] ?? '0'),
+            "السعر": parseFormattedNumber(car['السعر']),
+            "المصروفات": parseFormattedNumber(car['المصروفات']),
+            "الإجمالي": parseFormattedNumber(car['الإجمالي']),
             "المالك": car['المالك'],
             "التاريخ": car['التاريخ'],
           });
@@ -259,9 +260,9 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
             "الموديل": car['الموديل'],
             "المواصفات": car['المواصفات'],
             "العدد": int.parse(car['العدد'] ?? '0'),
-            "السعر": double.parse(car['السعر'] ?? '0'),
-            "المصروفات": double.parse(car['المصروفات'] ?? '0'),
-            "الإجمالي": double.parse(car['الإجمالي'] ?? '0'),
+            "السعر": parseFormattedNumber(car['السعر']),
+            "المصروفات": parseFormattedNumber(car['المصروفات']),
+            "الإجمالي": parseFormattedNumber(car['الإجمالي']),
             "المالك": car['المالك'],
             "التاريخ": car['التاريخ'],
             "timestamp": FieldValue.serverTimestamp(),
@@ -373,8 +374,8 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
               .replaceAll('٬', '') ??
           '0';
 
-      double price = double.tryParse(cleanPrice) ?? 0.0;
-      double expenses = double.tryParse(cleanExpenses) ?? 0.0;
+      double price = parseFormattedNumber(cleanPrice);
+      double expenses = parseFormattedNumber(cleanExpenses);
       int quantity = int.tryParse(cleanQuantity) ?? 0;
 
       double total = (price + expenses) * quantity;
@@ -387,7 +388,7 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
   }
 
   String formatNumber(dynamic value) {
-    final numberFormat = NumberFormat('#,##0.##', 'ar');
+    final numberFormat = NumberFormat('#,##0.##', 'en_US');
 
     try {
       if (value is num) {
@@ -414,7 +415,7 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
     return cars.fold(0.0, (sum, car) {
       try {
         return sum +
-            (double.tryParse(car['الإجمالي']?.toString() ?? '0') ?? 0.0);
+            parseFormattedNumber(car['الإجمالي']?.toString());
       } catch (e) {
         return sum;
       }
@@ -424,7 +425,7 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
   double _calculateTotalExpenses() {
     return cars.fold(
       0.0,
-      (sum, car) => sum + (double.tryParse(car['المصروفات'] ?? '0') ?? 0),
+      (sum, car) => sum + parseFormattedNumber(car['المصروفات']),
     );
   }
 
@@ -619,13 +620,9 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
                       };
 
                       double price =
-                          double.tryParse(newCar['السعر']?.toString() ?? '') ??
-                          0;
+                          parseFormattedNumber(newCar['السعر']?.toString());
                       double expenses =
-                          double.tryParse(
-                            newCar['المصروفات']?.toString() ?? '',
-                          ) ??
-                          0;
+                          parseFormattedNumber(newCar['المصروفات']?.toString());
                       int quantity =
                           int.tryParse(newCar['العدد']?.toString() ?? '') ?? 0;
                       newCar['الإجمالي'] = ((price + expenses) * quantity)
@@ -678,102 +675,18 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
             isNumber
                 ? TextInputType.numberWithOptions(decimal: true)
                 : TextInputType.text,
+        inputFormatters:
+            isNumber && (label == 'السعر' || label == 'المصروفات')
+                ? [ThousandsSeparatorInputFormatter()]
+                : const [],
       ),
     );
   }
 
-  // Widget _buildHeaderCell(String title, double flexValue) {
-  //   return Expanded(
-  //     flex: (flexValue * 10).round(),
-  //     child: Container(
-  //       padding: const EdgeInsets.symmetric(vertical: 8),
-  //       decoration: const BoxDecoration(
-  //         border: Border(right: BorderSide(color: Colors.black, width: 1)),
-  //       ),
-  //       child: Text(
-  //         title,
-  //         textAlign: TextAlign.center,
-  //         style: const TextStyle(
-  //           fontWeight: FontWeight.bold,
-  //           fontSize: 14,
-  //           fontFamily: 'Amiri',
-  //         ),
-  //         overflow: TextOverflow.ellipsis,
-  //       ),
-  //     ),
-  //   );
-  // }
-
-  // Widget _buildDataCell(int index, String key, double flexValue) {
-  //   String controllerKey = '${index}_$key';
-  //   if (!_controllers.containsKey(controllerKey)) {
-  //     _controllers[controllerKey] = TextEditingController(
-  //       text: cars[index][key]?.toString() ?? '',
-  //     );
-  //   }
-
-  //   bool isEditing = editingIndex == index;
-  //   bool isReadOnly = key == 'الإجمالي';
-  //   bool shouldFormat =
-  //       key == 'السعر' || key == 'المصروفات' || key == 'الإجمالي';
-
-  //   String displayedValue =
-  //       shouldFormat
-  //           ? formatNumber(cars[index][key]?.toString() ?? '0')
-  //           : cars[index][key]?.toString() ?? '';
-
-  //   return Expanded(
-  //     flex: (flexValue * 10).round(),
-  //     child: Container(
-  //       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-  //       decoration: const BoxDecoration(
-  //         border: Border(right: BorderSide(color: Colors.black, width: 1)),
-  //       ),
-  //       child:
-  //           (!isEditing || isReadOnly)
-  //               ? Text(
-  //                 displayedValue,
-  //                 textAlign: TextAlign.center,
-  //                 style: TextStyle(
-  //                   fontSize: 14,
-  //                   fontFamily: 'Amiri',
-  //                   fontWeight: FontWeight.w900,
-  //                   color: Colors.black,
-  //                 ),
-  //                 overflow: TextOverflow.ellipsis,
-  //               )
-  //               : TextFormField(
-  //                 controller: _controllers[controllerKey],
-  //                 textAlign: TextAlign.center,
-  //                 style: TextStyle(
-  //                   fontSize: 14,
-  //                   fontFamily: 'Amiri',
-  //                   color: Colors.black,
-  //                   fontWeight: FontWeight.bold,
-  //                 ),
-  //                 decoration: InputDecoration(
-  //                   border: InputBorder.none,
-  //                   isDense: true,
-  //                   contentPadding: EdgeInsets.zero,
-  //                 ),
-  //                 enabled: isEditing,
-  //                 keyboardType:
-  //                     shouldFormat
-  //                         ? TextInputType.numberWithOptions(decimal: true)
-  //                         : TextInputType.text,
-  //                 onChanged: (value) {
-  //                   _onCellChanged(index, key, value);
-  //                   cars[index][key] = value;
-  //                 },
-  //               ),
-  //     ),
-  //   );
-  // }
-
   Widget _buildSummaryCard(String title, String value) {
     String formattedValue = value;
     if (title == 'إجمالي المصروفات' || title == 'المجموع الكلي') {
-      formattedValue = formatNumber(double.tryParse(value) ?? 0);
+      formattedValue = formatNumber(parseFormattedNumber(value));
     }
 
     return Container(
@@ -809,320 +722,6 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
     );
   }
 
-  // @override
-  // Widget build(BuildContext context) {
-  //   final columns = [
-  //     // 'النوع',
-  //     // 'الموديل',
-  //     // 'المواصفات',
-  //     // 'العدد',
-  //     // 'السعر',
-  //     // 'المصروفات',
-  //     // 'الإجمالي',
-  //     // 'المالك',
-  //     // 'التاريخ',
-  //     'النوع',
-  //     'المواصفات',
-  //     'الموديل',
-  //     'السعر',
-  //     'المصروفات',
-  //     'العدد',
-
-  //     'الإجمالي',
-  //     'المالك',
-  //     'التاريخ',
-  //   ];
-
-  //   final flexValues = [.90, 0.90, 0.70, 0.70, 0.80, 0.5, 0.80, 1.0, 1.0];
-
-  //   return Scaffold(
-  //     appBar: AppBar(
-  //       centerTitle: true,
-  //       title: const Text(
-  //         'السيارات الموجودة',
-  //         style: TextStyle(
-  //           fontSize: 30,
-  //           color: Colors.yellow,
-  //           fontFamily: 'Amiri',
-  //         ),
-  //       ),
-  //       backgroundColor: Colors.blue.shade800,
-  //       iconTheme: const IconThemeData(color: Colors.white),
-  //       leading: BackButton(color: Colors.white),
-  //     ),
-  //     drawer: DrawerMenu(),
-
-  //     body: Stack(
-  //       children: [
-  //         Padding(
-  //           padding: const EdgeInsets.all(8.0),
-  //           child: Column(
-  //             children: [
-  //               // const Text(
-  //               //   'إدارة السيارات الموجودة',
-  //               //   style: TextStyle(
-  //               //     fontSize: 22,
-  //               //     fontWeight: FontWeight.bold,
-  //               //     color: Colors.blue,
-  //               //   ),
-  //               // ),
-  //               // const SizedBox(height: 10),
-  //               Expanded(
-  //                 child: Container(
-  //                   decoration: BoxDecoration(
-  //                     border: Border.all(color: Colors.grey.shade400),
-  //                     borderRadius: BorderRadius.circular(8),
-  //                   ),
-  //                   child: Column(
-  //                     children: [
-  //                       // رأس الجدول
-  //                       Container(
-  //                         color: Colors.grey.shade300,
-  //                         child: Row(
-  //                           children: [
-  //                             // مساحة لأزرار التحكم
-  //                             for (int i = 0; i < columns.length; i++)
-  //                               _buildHeaderCell(columns[i], flexValues[i]),
-  //                             const SizedBox(width: 80),
-  //                           ],
-  //                         ),
-  //                       ),
-  //                       // محتوى الجدول
-  //                       Expanded(
-  //                         child: ListView.builder(
-  //                           itemCount: cars.length,
-  //                           itemBuilder: (context, index) {
-  //                             bool isSavedRow = cars[index]['id'] != null;
-  //                             bool isEditing = editingIndex == index;
-
-  //                             return Container(
-  //                               decoration: BoxDecoration(
-  //                                 border: Border(
-  //                                   bottom: BorderSide(
-  //                                     color: Colors.grey.shade300,
-  //                                     width: 1,
-  //                                   ),
-  //                                 ),
-  //                                 color:
-  //                                     index.isEven
-  //                                         ? Colors.grey.shade50
-  //                                         : Colors.white,
-  //                               ),
-  //                               child: Row(
-  //                                 children: [
-  //                                   // أزرار التحكم
-
-  //                                   // خلايا البيانات
-  //                                   for (int i = 0; i < columns.length; i++)
-  //                                     _buildDataCell(
-  //                                       index,
-  //                                       columns[i],
-  //                                       flexValues[i],
-  //                                     ),
-  //                                   SizedBox(
-  //                                     width: 80,
-  //                                     child:
-  //                                         isSavedRow
-  //                                             ? Row(
-  //                                               mainAxisAlignment:
-  //                                                   MainAxisAlignment.center,
-  //                                               children: [
-  //                                                 IconButton(
-  //                                                   icon: Icon(
-  //                                                     isEditing
-  //                                                         ? Icons.check
-  //                                                         : Icons.edit,
-  //                                                     color:
-  //                                                         isEditing
-  //                                                             ? Colors.green
-  //                                                             : Colors.blue,
-  //                                                   ),
-  //                                                   onPressed:
-  //                                                       () =>
-  //                                                           isEditing
-  //                                                               ? _cancelEditing()
-  //                                                               : _enableEditing(
-  //                                                                 index,
-  //                                                               ),
-  //                                                 ),
-  //                                                 IconButton(
-  //                                                   icon: const Icon(
-  //                                                     Icons.delete,
-  //                                                     color: Colors.red,
-  //                                                   ),
-  //                                                   onPressed:
-  //                                                       () => _confirmDelete(
-  //                                                         index,
-  //                                                       ),
-  //                                                 ),
-  //                                               ],
-  //                                             )
-  //                                             : null,
-  //                                   ),
-  //                                 ],
-  //                               ),
-  //                             );
-  //                           },
-  //                         ),
-  //                       ),
-  //                     ],
-  //                   ),
-  //                 ),
-  //               ),
-  //               // التذييل مع الإحصاءات
-  //               Container(
-  //                 padding: const EdgeInsets.symmetric(
-  //                   vertical: 10,
-  //                   horizontal: 20,
-  //                 ),
-  //                 decoration: BoxDecoration(
-  //                   color: Colors.white,
-  //                   boxShadow: [
-  //                     BoxShadow(
-  //                       color: Colors.black26,
-  //                       blurRadius: 5,
-  //                       offset: const Offset(0, -2),
-  //                     ),
-  //                   ],
-  //                 ),
-  //                 child: Row(
-  //                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //                   children: [
-  //                     _buildSummaryCard(
-  //                       'إجمالي العدد',
-  //                       _calculateTotalQuantity().toString(),
-  //                     ),
-  //                     _buildSummaryCard(
-  //                       'إجمالي المصروفات',
-  //                       _calculateTotalExpenses().toStringAsFixed(2),
-  //                     ),
-  //                     _buildSummaryCard(
-  //                       'المجموع الكلي',
-  //                       _calculateGrandTotal().toStringAsFixed(2),
-  //                     ),
-  //                     Row(
-  //                       children: [
-  //                         FloatingActionButton(
-  //                           mini: true,
-  //                           onPressed: _showAddCarDialog,
-  //                           child: const Icon(Icons.add),
-  //                           backgroundColor: Colors.blue,
-  //                         ),
-  //                         SizedBox(width: 10),
-  //                         FloatingActionButton(
-  //                           heroTag: 'pdf_button',
-  //                           onPressed:
-  //                               _isGeneratingPdf
-  //                                   ? null
-  //                                   : () async {
-  //                                     final filtered =
-  //                                         cars
-  //                                             .where((c) => c['id'] != null)
-  //                                             .toList();
-  //                                     await generateAvailableCarsPDF(filtered);
-  //                                   },
-  //                           backgroundColor:
-  //                               _isGeneratingPdf ? Colors.grey : Colors.red,
-  //                           mini: true,
-  //                           child:
-  //                               _isGeneratingPdf
-  //                                   ? const CircularProgressIndicator(
-  //                                     color: Colors.white,
-  //                                   )
-  //                                   : const Icon(
-  //                                     Icons.picture_as_pdf,
-  //                                     color: Colors.white,
-  //                                   ),
-  //                         ),
-  //                         const SizedBox(width: 10),
-  //                         FloatingActionButton(
-  //                           heroTag: 'save_button',
-  //                           onPressed: isSaving ? null : _saveData,
-  //                           backgroundColor:
-  //                               isSaving ? Colors.grey : Colors.green,
-  //                           mini: true,
-  //                           child:
-  //                               isSaving
-  //                                   ? const CircularProgressIndicator(
-  //                                     color: Colors.white,
-  //                                   )
-  //                                   : const Icon(
-  //                                     Icons.save,
-  //                                     color: Colors.white,
-  //                                   ),
-  //                         ),
-  //                       ],
-  //                     ),
-  //                   ],
-  //                 ),
-  //               ),
-  //             ],
-  //           ),
-  //         ),
-  //         if (isSaving) const Center(child: CircularProgressIndicator()),
-  //         if (showSuccessDialog)
-  //           Center(
-  //             child: Container(
-  //               padding: const EdgeInsets.all(20),
-  //               decoration: BoxDecoration(
-  //                 color: Colors.white,
-  //                 borderRadius: BorderRadius.circular(15),
-  //                 boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 10)],
-  //               ),
-  //               child: Column(
-  //                 mainAxisSize: MainAxisSize.min,
-  //                 children: [
-  //                   const Icon(
-  //                     Icons.check_circle,
-  //                     color: Colors.green,
-  //                     size: 50,
-  //                   ),
-  //                   const SizedBox(height: 15),
-  //                   const Text(
-  //                     'تم الحفظ بنجاح ☺',
-  //                     style: TextStyle(
-  //                       fontSize: 20,
-  //                       fontWeight: FontWeight.bold,
-  //                     ),
-  //                   ),
-  //                   const SizedBox(height: 10),
-  //                   const Text(
-  //                     'سيتم الانتقال الآن...',
-  //                     style: TextStyle(fontSize: 16),
-  //                   ),
-  //                 ],
-  //               ),
-  //             ),
-  //           ),
-  //         if (_isGeneratingPdf)
-  //           Container(
-  //             color: Colors.black.withOpacity(0.5),
-  //             child: Center(
-  //               child: Column(
-  //                 mainAxisAlignment: MainAxisAlignment.center,
-  //                 children: [
-  //                   const CircularProgressIndicator(
-  //                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-  //                     strokeWidth: 5,
-  //                   ),
-  //                   const SizedBox(height: 20),
-  //                   const Text(
-  //                     'جارٍ إنشاء الملف... من فضلك انتظر',
-  //                     style: TextStyle(
-  //                       color: Colors.white,
-  //                       fontSize: 16,
-  //                       fontFamily: 'Amiri',
-  //                       fontWeight: FontWeight.bold,
-  //                     ),
-  //                   ),
-  //                 ],
-  //               ),
-  //             ),
-  //           ),
-  //       ],
-  //     ),
-  //   );
-  // }
   @override
   Widget build(BuildContext context) {
     final columns = [
@@ -1473,7 +1072,10 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
               : TextFormField(
                 controller:
                     _controllers['${index}_$key'] ??= TextEditingController(
-                      text: cars[index][key]?.toString() ?? '',
+                      text:
+                          shouldFormat
+                              ? formatNumber(cars[index][key] ?? '0')
+                              : cars[index][key]?.toString() ?? '',
                     ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -1492,6 +1094,10 @@ class _AvailableCarsScreenState extends State<AvailableCarsScreen> {
                     shouldFormat
                         ? TextInputType.numberWithOptions(decimal: true)
                         : TextInputType.text,
+                inputFormatters:
+                    shouldFormat
+                        ? [ThousandsSeparatorInputFormatter()]
+                        : const [],
                 onChanged: (value) {
                   _onCellChanged(index, key, value);
                   cars[index][key] = value;

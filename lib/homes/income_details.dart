@@ -257,7 +257,7 @@ class _BuildingIncomeDetailsState extends State<IncomeDetails> {
                     // منطقة المحتوى الرئيسية
                     Expanded(
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           // جدول إجمالي السنوات (الجانب الأيسر)
                           Expanded(

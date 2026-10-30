@@ -156,7 +156,7 @@ class _AddHometyPageState extends State<AddHometyPage> {
 
   Widget _buildHomeTypeSelection() {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         _buildSectionTitle('نوع العقار'),
         Card(
