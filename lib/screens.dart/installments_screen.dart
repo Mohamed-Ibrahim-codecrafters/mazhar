@@ -1030,7 +1030,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
 
   bool _validateFields() {
     // ✅ الحقول المطلوبة يدوياً فقط (تخطي الحقول المحسوبة تلقائياً)
-    final requiredFields = [0, 1, 2, 3, 4, 5, 6, 8, 18, 19, 20, 21, 22, 23, 24];
+    final requiredFields = [0, 1, 2, 3, 4, 5, 6, 8, 18, 19, 20, 21, 22, 23];
 
     for (int i in requiredFields) {
       if (_controllers[i].text.isEmpty) {

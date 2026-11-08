@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:su_hesapey25/screens.dart/bond_status_color.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1004,6 +1005,13 @@ class _InstallmentCustomersScreenState
                                                       "غير متوفر",
                                                   isBondExpired:
                                                       _isBondExpired(data),
+                                                  nameCellColor:
+                                                      bondNameCellColor(
+                                                        bondDate:
+                                                            data['bond_date'],
+                                                        expiryDate:
+                                                            data['bond_expiry_date'],
+                                                      ),
                                                   onTap: () {
                                                     Navigator.push(
                                                       context,
@@ -1193,12 +1201,13 @@ class _InstallmentCustomersScreenState
   TableCell _buildClickableNameCell(
     String text, {
     bool isBondExpired = false,
+    Color? nameCellColor,
     required VoidCallback onTap,
   }) {
     return TableCell(
       verticalAlignment: TableCellVerticalAlignment.fill,
       child: Container(
-        color: isBondExpired ? Colors.red.shade100 : null,
+        color: nameCellColor ?? (isBondExpired ? Colors.red.shade100 : null),
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: GestureDetector(

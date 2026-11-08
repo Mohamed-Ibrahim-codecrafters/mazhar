@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:su_hesapey25/screens.dart/bond_status_color.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -943,6 +944,10 @@ class _MInstallmentCustomersScreenState
                                                 _buildClickableNameCell(
                                                   data["customer_name"] ??
                                                       "غير متوفر",
+                                                  nameCellColor: bondNameCellColor(
+                                                    bondDate: data['bond_date'],
+                                                    expiryDate: data['bond_expiry_date'],
+                                                  ),
                                                   onTap: () {
                                                     Navigator.push(
                                                       context,
@@ -1131,20 +1136,24 @@ class _MInstallmentCustomersScreenState
 
   TableCell _buildClickableNameCell(
     String text, {
+    Color? nameCellColor,
     required VoidCallback onTap,
   }) {
     return TableCell(
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: GestureDetector(
-          onTap: onTap,
-          child: Center(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: 18,
-                color: Colors.black,
-                fontFamily: 'Amiri',
+      child: Container(
+        color: nameCellColor,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: GestureDetector(
+            onTap: onTap,
+            child: Center(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 18,
+                  color: Colors.black,
+                  fontFamily: 'Amiri',
+                ),
               ),
             ),
           ),

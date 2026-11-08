@@ -762,7 +762,6 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
       28,
       29,
       30,
-      31,
     ];
 
     for (int i in requiredFields) {

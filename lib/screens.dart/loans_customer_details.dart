@@ -6715,6 +6715,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       await firestore.collection('ex_loans').doc(widget.loanId).set({
         ...loanDataMap,
         'created_at': originalTimestamp,
+        'timestamp': FieldValue.serverTimestamp(),
         'moved_at': FieldValue.serverTimestamp(),
         'moved_from': 'loans',
         'ex_loan_date': DateFormat('yyyy-MM-dd').format(DateTime.now()),
