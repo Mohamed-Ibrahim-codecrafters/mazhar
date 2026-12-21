@@ -1084,8 +1084,11 @@ class _MGraceShowEditState extends State<MGraceShowEdit> {
               return _buildDueValueCell(key, _formatDisplay(value));
 
             String displayValue;
-            if (key == 'رقم الهوية') {
-              displayValue = value?.toString() ?? '-';
+            if (key == 'رقم الكمبيالة' || key == 'رقم الهوية') {
+              displayValue = (value?.toString() ?? '-')
+                  .replaceAll(',', '')
+                  .replaceAll('٬', '')
+                  .replaceAll('،', '');
             } else {
               displayValue = _formatDisplay(value);
             }

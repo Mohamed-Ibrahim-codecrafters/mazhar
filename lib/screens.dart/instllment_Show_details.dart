@@ -1113,12 +1113,17 @@ class _InstllmentShowDetailsState extends State<InstllmentShowDetails> {
             }
 
             final displayValue =
-                value is num
-                    ? formatNumber2(
-                      value,
-                      fraction: key == "النسبة المئوية" ? 4 : 0,
-                    )
-                    : value.toString();
+                key == "رقم الكمبيالة"
+                    ? (value?.toString() ?? '-')
+                        .replaceAll(',', '')
+                        .replaceAll('٬', '')
+                        .replaceAll('،', '')
+                    : value is num
+                        ? formatNumber2(
+                          value,
+                          fraction: key == "النسبة المئوية" ? 4 : 0,
+                        )
+                        : value.toString();
             return _buildTableCell(displayValue);
           }),
         ),
