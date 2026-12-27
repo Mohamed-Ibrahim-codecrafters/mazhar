@@ -53,9 +53,11 @@ flutter:
   
   assets:
     - images/Hesapey.png
-    - images/logo.jpg
+    - images/tebr_logo.png
+    - images/tebr_mark.png
     - assets/fonts/Amiri/Amiri-Regular.ttf
     - assets/app_icon.ico
+    - images/logo.png
     - assets/audio/attention.wav
 
   fonts:

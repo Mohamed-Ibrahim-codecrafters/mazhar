@@ -825,6 +825,8 @@ class _GraceCustomerState extends State<GraceCustomer> {
                                                             GraceCustomersDetails(
                                                               customerId:
                                                                   doc.id,
+                                                              serialNumber:
+                                                                  filteredDocs.indexOf(doc) + 1,
                                                             ),
                                                   ),
                                                 );

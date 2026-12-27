@@ -34,7 +34,7 @@ class _AddHometyPageState extends State<AddHometyPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('برجاء ملء جميع الخانات المطلوبة'),
-          duration: Duration(seconds: 2),
+          duration: Duration(seconds: 1),
         ),
       );
       return;
@@ -45,7 +45,7 @@ class _AddHometyPageState extends State<AddHometyPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('برجاء تحديد نوع العقار الجديد'),
-          duration: Duration(seconds: 2),
+          duration: Duration(seconds: 1),
         ),
       );
       return;
@@ -57,7 +57,7 @@ class _AddHometyPageState extends State<AddHometyPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('عدد الوحدات يجب أن يكون رقماً صحيحاً أكبر من الصفر'),
-          duration: Duration(seconds: 2),
+          duration: Duration(seconds: 1),
         ),
       );
       return;
@@ -86,7 +86,7 @@ class _AddHometyPageState extends State<AddHometyPage> {
         _showSuccessMessage = true;
       });
 
-      await Future.delayed(const Duration(seconds: 2));
+      await Future.delayed(const Duration(seconds: 1));
 
       if (!mounted) return;
 

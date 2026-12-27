@@ -1,3 +1,4 @@
+import 'package:su_hesapey25/widgets/tebr_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -154,18 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const SizedBox(height: 30),
-                        CircleAvatar(
-                          radius: 80,
-                          backgroundColor: Colors.white,
-                          child: ClipOval(
-                            child: Image.asset(
-                              'images/logo.jpg',
-                              fit: BoxFit.cover,
-                              width: 160,
-                              height: 160,
-                            ),
-                          ),
-                        ),
+                        const TebrLogo(),
                         const SizedBox(height: 20),
                         const Text(
                           "مرحباً بعودتك",

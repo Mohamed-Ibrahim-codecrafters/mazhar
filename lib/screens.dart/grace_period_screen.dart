@@ -769,7 +769,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ يجب ملء حقل ${columnNames[i]}"),
-            duration: Duration(seconds: 2),
+            duration: Duration(seconds: 1),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -787,7 +787,7 @@ class _GracePeriodScreenState extends State<GracePeriodScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ حقل ${columnNames[i]} يجب أن يحتوي على رقم صحيح"),
-            duration: Duration(seconds: 2),
+            duration: Duration(seconds: 1),
           ),
         );
         return false;

@@ -204,8 +204,7 @@ class _ClientListPageState extends State<ClientListPage> {
                                       children: [
                                         _buildDataCell('${index + 1}'),
                                         _buildClickableNameCell(
-                                          clientData['tenantName'] ??
-                                              'غير معروف',
+                                          '( ${index + 1} ) - ${clientData['tenantName'] ?? 'غير معروف'}',
                                           onTap:
                                               () => _navigateToPaymentsPage(
                                                 context,
@@ -1068,6 +1067,6 @@ class _ClientListPageState extends State<ClientListPage> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => ClientPayment(client: client)),
-    );
+    ).then((_) { if (mounted) setState(() {}); });
   }
 }

@@ -1,3 +1,4 @@
+import 'package:su_hesapey25/screens.dart/period_installment_cell.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:su_hesapey25/screens.dart/bond_status_color.dart';
@@ -139,7 +140,7 @@ class _InstallmentCustomersScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('تم حذف العميل بنجاح'),
-          duration: Duration(seconds: 2),
+          duration: Duration(seconds: 1),
         ),
       );
     } catch (e, stackTrace) {
@@ -467,7 +468,9 @@ class _InstallmentCustomersScreenState
                   ),
                   _buildDataTableCell(
                     'القسط الشهري',
-                    _formatPdfNumber(data['monthly_installment'] ?? 0),
+                    data['payment_system'] == 'periods'
+                        ? 'حسب الفترة'
+                        : _formatPdfNumber(data['monthly_installment'] ?? 0),
                     arabicFont,
                   ),
                   _buildDataTableCell(
@@ -500,7 +503,7 @@ class _InstallmentCustomersScreenState
                     arabicFont,
                   ),
                   _buildDataTableCell(
-                    'الربح الشهري',
+                    data['payment_system'] == 'periods' ? 'متوسط الربح الشهري' : 'الربح الشهري',
                     _formatPdfNumber(data['monthly_profit'] ?? 0),
                     arabicFont,
                   ),
@@ -931,14 +934,15 @@ class _InstallmentCustomersScreenState
                             0: FixedColumnWidth(50.0),
                             1: FlexColumnWidth(2.0),
                             2: FixedColumnWidth(80.0),
-                            3: FixedColumnWidth(70.0),
+                            3: FixedColumnWidth(125.0),
                             4: FixedColumnWidth(85.0),
                             5: FixedColumnWidth(100.0),
                             6: FixedColumnWidth(80.0),
                             7: FixedColumnWidth(90.0),
                             8: FixedColumnWidth(80.0),
                             9: FixedColumnWidth(80.0),
-                            10: FixedColumnWidth(50.0),
+                            10: FixedColumnWidth(90.0),
+                            11: FixedColumnWidth(50.0),
                           },
                           children: [
                             TableRow(
@@ -955,6 +959,7 @@ class _InstallmentCustomersScreenState
                                 _buildHeaderCell("إجمالي المتبقي"),
                                 _buildHeaderCell("إجمالي المستحق"),
                                 _buildHeaderCell("إجمالي الخصم"),
+                                _buildHeaderCell("صافي الكمبيالة"),
                                 _buildHeaderCell(" آخر تعديل"),
                                 _buildHeaderCell("حذف"),
                               ],
@@ -979,14 +984,15 @@ class _InstallmentCustomersScreenState
                                         0: FixedColumnWidth(50.0),
                                         1: FlexColumnWidth(2.0),
                                         2: FixedColumnWidth(80.0),
-                                        3: FixedColumnWidth(70.0),
+                                        3: FixedColumnWidth(125.0),
                                         4: FixedColumnWidth(85.0),
                                         5: FixedColumnWidth(100.0),
                                         6: FixedColumnWidth(80.0),
                                         7: FixedColumnWidth(90.0),
                                         8: FixedColumnWidth(80.0),
                                         9: FixedColumnWidth(80.0),
-                                        10: FixedColumnWidth(50.0),
+                                        10: FixedColumnWidth(90.0),
+                                        11: FixedColumnWidth(50.0),
                                       },
                                       children:
                                           filteredDocs.map((doc) {
@@ -1021,6 +1027,8 @@ class _InstallmentCustomersScreenState
                                                                 InstallmentDetailsScreen(
                                                                   customerId:
                                                                       doc.id,
+                                                                  serialNumber:
+                                                                      filteredDocs.indexOf(doc) + 1,
                                                                 ),
                                                       ),
                                                     );
@@ -1028,14 +1036,10 @@ class _InstallmentCustomersScreenState
                                                 ),
                                                 _buildDataCell(
                                                   formatNumber(
-                                                    data["net_promissory_note"],
+                                                    data["promissory_note_amount"],
                                                   ),
                                                 ),
-                                                _buildDataCell(
-                                                  formatNumber(
-                                                    data["monthly_installment"],
-                                                  ),
-                                                ),
+                                                data['payment_system'] == 'periods' ? buildPeriodInstallmentCell(data) : _buildDataCell(formatNumber(data['monthly_installment'])),
                                                 _buildDataCell(
                                                   formatNumber(
                                                     data["total_profit"],
@@ -1061,6 +1065,7 @@ class _InstallmentCustomersScreenState
                                                     data["discount"],
                                                   ),
                                                 ),
+                                                _buildDataCell(formatNumber(data['net_promissory_note'])),
                                                 _buildDataCell(
                                                   data["last_update"] ?? "---",
                                                 ),

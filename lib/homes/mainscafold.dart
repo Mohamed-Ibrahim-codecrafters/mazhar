@@ -107,7 +107,7 @@
 //                     ),
 //                     SizedBox(height: 10),
 //                     Text(
-//                       'المزهر للعقارات',
+//                       'TIBR | تِبْر للعقارات',
 //                       style: TextStyle(
 //                         color: Colors.white,
 //                         fontSize: 25,
@@ -144,6 +144,7 @@
 // }
 
 import 'package:flutter/material.dart';
+import 'package:su_hesapey25/widgets/tebr_logo.dart';
 import 'package:su_hesapey25/edit_login.dart';
 import 'package:su_hesapey25/homes/ReportsDashboard.dart';
 import 'package:su_hesapey25/homes/add_expense.dart';
@@ -262,7 +263,9 @@ class _MainScaffoldState extends State<MainScaffold> {
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
-              const DrawerHeader(
+              DrawerHeader(
+                padding: EdgeInsets.zero,
+                margin: EdgeInsets.zero,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
@@ -273,25 +276,26 @@ class _MainScaffoldState extends State<MainScaffold> {
                     end: Alignment.bottomRight,
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.home, size: 40, color: Colors.blue),
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      'المزهر للعقارات',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Amiri',
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const TebrLogo(mark: true, width: 156, height: 76),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'TIBR | تِبْر للعقارات',
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 25,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Amiri',
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -319,7 +323,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                   color: Colors.white,
                 ),
                 title: const Text(
-                  'الإنتقال الى المزهر للاقساط',
+                  'الإنتقال الى TIBR | تِبْر للاقساط',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 16,

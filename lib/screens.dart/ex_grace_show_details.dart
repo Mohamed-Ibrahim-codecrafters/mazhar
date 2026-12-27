@@ -354,7 +354,7 @@
 // //         showSuccessDialog = true;
 // //       });
 
-// //       Future.delayed(const Duration(seconds: 2), () {
+// //       Future.delayed(const Duration(seconds: 1), () {
 // //         if (mounted) Navigator.of(context, rootNavigator: true).pop();
 // //       });
 // //     } catch (e) {
@@ -1262,7 +1262,7 @@
 //         showSuccessDialog = true;
 //       });
 
-//       Future.delayed(const Duration(seconds: 2), () {
+//       Future.delayed(const Duration(seconds: 1), () {
 //         if (mounted) Navigator.of(context, rootNavigator: true).pop();
 //       });
 //     } catch (e) {
@@ -2413,7 +2413,7 @@ class _EX_GraceShowEditState extends State<EX_GraceShowEdit> {
         showSuccessDialog = true;
       });
 
-      Future.delayed(const Duration(seconds: 2), () {
+      Future.delayed(const Duration(seconds: 1), () {
         if (mounted) Navigator.of(context, rootNavigator: true).pop();
       });
     } catch (e) {

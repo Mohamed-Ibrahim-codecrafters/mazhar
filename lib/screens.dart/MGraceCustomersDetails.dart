@@ -1,3 +1,4 @@
+import 'package:su_hesapey25/screens.dart/payment_decimal_input.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
@@ -7,8 +8,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 class MGraceCustomersDetails extends StatefulWidget {
   final String customerId;
+  final int? serialNumber;
 
-  const MGraceCustomersDetails({super.key, required this.customerId});
+  const MGraceCustomersDetails({super.key, required this.customerId, this.serialNumber});
 
   @override
   _MGraceCustomersDetailsState createState() => _MGraceCustomersDetailsState();
@@ -20,7 +22,9 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
   double monthlyPayment = 0.0;
   double totalPaid = 0.0;
   double totalRemaining = 0.0;
-  double totalDue = 0.0;
+  double _totalDue = 0.0;
+  double get totalDue => totalRemaining <= 0 ? 0.0 : _totalDue;
+  set totalDue(double value) => _totalDue = value;
   List<Map<String, dynamic>> payments = [];
   Map<String, dynamic> carDetails = {};
   bool isLoading = true;
@@ -56,8 +60,11 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
     }
   }
 
+  final _paymentEdits = PaymentEditScheduler();
+
   @override
   void dispose() {
+    _paymentEdits.dispose();
     for (var controller in noteControllers.values) {
       controller.dispose();
     }
@@ -302,10 +309,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
               "payment_amount_controller": TextEditingController(
                 text:
                     paymentAmount != 0
-                        ? NumberFormat(
-                          '#,###',
-                          'ar',
-                        ).format(paymentAmount.toInt())
+                        ? formatPaymentAmount(paymentAmount)
                         : "",
               ),
               "paid_amount": paidAmount,
@@ -321,7 +325,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
               "paymentAmountController": TextEditingController(
                 text:
                     paidAmount != null
-                        ? NumberFormat('#,###', 'ar').format(paidAmount.toInt())
+                        ? formatPaymentAmount(paidAmount)
                         : "",
               ),
               "is_new": paymentData["is_new"] ?? false,
@@ -482,7 +486,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
   //       showSuccessDialog = true;
   //     });
 
-  //     Future.delayed(const Duration(seconds: 2), () {
+  //     Future.delayed(const Duration(seconds: 1), () {
   //       if (mounted) setState(() => showSuccessDialog = false);
   //     });
   //   } catch (e) {
@@ -493,6 +497,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
   //   }
   // }
   Future<void> _saveChanges() async {
+    _paymentEdits.flush();
     if (isSaving) return;
 
     // ✅ الاختيار الافتراضي: حفظ + إرسال تنبيه
@@ -751,7 +756,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
         await _sendWhatsAppNotification();
       }
 
-      Future.delayed(const Duration(seconds: 2), () {
+      Future.delayed(const Duration(seconds: 1), () {
         if (mounted) setState(() => showSuccessDialog = false);
       });
     } catch (e) {
@@ -1538,7 +1543,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
       appBar: AppBar(
         centerTitle: true,
         title: Text(
-          customerName,
+          '${widget.serialNumber == null ? '' : '( ${widget.serialNumber} ) - '}$customerName',
           style: const TextStyle(
             color: Colors.yellow,
             fontFamily: 'Amiri',
@@ -1916,7 +1921,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                 //                                 child: Center(
                 //                                   child: Text(
                 //                                     NumberFormat(
-                //                                       '#,###',
+                //                                       '#,##0.##',
                 //                                       'ar',
                 //                                     ).format(
                 //                                       (payment["payment_amount"] ??
@@ -2115,7 +2120,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                 //                                               0;
                 //                                           final formatted =
                 //                                               NumberFormat(
-                //                                                 '#,###',
+                //                                                 '#,##0.##',
                 //                                                 'ar',
                 //                                               ).format(
                 //                                                 number.toInt(),
@@ -2235,7 +2240,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                 //                                               0;
                 //                                           final formatted =
                 //                                               NumberFormat(
-                //                                                 '#,###',
+                //                                                 '#,##0.##',
                 //                                                 'ar',
                 //                                               ).format(
                 //                                                 number.toInt(),
@@ -2934,12 +2939,11 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                                                       child: Center(
                                                         child: Text(
                                                           NumberFormat(
-                                                            '#,###',
+                                                            '#,##0.##',
                                                             'ar',
                                                           ).format(
                                                             (payment["payment_amount"] ??
-                                                                    0.0)
-                                                                .toInt(),
+                                                                    0.0),
                                                           ),
                                                           style:
                                                               const TextStyle(
@@ -3124,77 +3128,9 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                                                                   .number,
                                                           textAlign:
                                                               TextAlign.center,
-                                                          inputFormatters: [
-                                                            FilteringTextInputFormatter.allow(
-                                                              RegExp(
-                                                                r'^[\d,٬]*\.?\d{0,2}',
-                                                              ),
-                                                            ),
-                                                            TextInputFormatter.withFunction((
-                                                              oldValue,
-                                                              newValue,
-                                                            ) {
-                                                              try {
-                                                                final text = newValue
-                                                                    .text
-                                                                    .replaceAll(
-                                                                      ',',
-                                                                      '',
-                                                                    )
-                                                                    .replaceAll(
-                                                                      '٬',
-                                                                      '',
-                                                                    );
-                                                                if (text
-                                                                    .isEmpty)
-                                                                  return newValue;
-                                                                final cursorPosition =
-                                                                    newValue
-                                                                        .selection
-                                                                        .base
-                                                                        .offset;
-                                                                final number =
-                                                                    double.tryParse(
-                                                                      text,
-                                                                    ) ??
-                                                                    0;
-                                                                final formatted =
-                                                                    NumberFormat(
-                                                                      '#,###',
-                                                                      'ar',
-                                                                    ).format(
-                                                                      number
-                                                                          .toInt(),
-                                                                    );
-                                                                int
-                                                                newCursorPosition =
-                                                                    cursorPosition +
-                                                                    (formatted
-                                                                            .length -
-                                                                        newValue
-                                                                            .text
-                                                                            .length);
-                                                                newCursorPosition =
-                                                                    newCursorPosition.clamp(
-                                                                      0,
-                                                                      formatted
-                                                                          .length,
-                                                                    );
-                                                                return newValue.copyWith(
-                                                                  text:
-                                                                      formatted,
-                                                                  selection:
-                                                                      TextSelection.collapsed(
-                                                                        offset:
-                                                                            newCursorPosition,
-                                                                      ),
-                                                                );
-                                                              } catch (e) {
-                                                                return newValue;
-                                                              }
-                                                            }),
-                                                          ],
+                                                          inputFormatters: const [PaymentThousandsInputFormatter()],
                                                           onChanged: (value) {
+                                                            _paymentEdits.schedule(payment["payment_amount_controller"] as Object, () {
                                                             String
                                                             numericValue = value
                                                                 .replaceAll(
@@ -3217,6 +3153,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                                                               payment["payment_amount"] =
                                                                   newAmount;
                                                             });
+                                                          });
                                                           },
                                                           decoration:
                                                               const InputDecoration(
@@ -3264,77 +3201,9 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                                                                   .number,
                                                           textAlign:
                                                               TextAlign.center,
-                                                          inputFormatters: [
-                                                            FilteringTextInputFormatter.allow(
-                                                              RegExp(
-                                                                r'^[\d,٬]*\.?\d{0,2}',
-                                                              ),
-                                                            ),
-                                                            TextInputFormatter.withFunction((
-                                                              oldValue,
-                                                              newValue,
-                                                            ) {
-                                                              try {
-                                                                final text = newValue
-                                                                    .text
-                                                                    .replaceAll(
-                                                                      ',',
-                                                                      '',
-                                                                    )
-                                                                    .replaceAll(
-                                                                      '٬',
-                                                                      '',
-                                                                    );
-                                                                if (text
-                                                                    .isEmpty)
-                                                                  return newValue;
-                                                                final cursorPosition =
-                                                                    newValue
-                                                                        .selection
-                                                                        .base
-                                                                        .offset;
-                                                                final number =
-                                                                    double.tryParse(
-                                                                      text,
-                                                                    ) ??
-                                                                    0;
-                                                                final formatted =
-                                                                    NumberFormat(
-                                                                      '#,###',
-                                                                      'ar',
-                                                                    ).format(
-                                                                      number
-                                                                          .toInt(),
-                                                                    );
-                                                                int
-                                                                newCursorPosition =
-                                                                    cursorPosition +
-                                                                    (formatted
-                                                                            .length -
-                                                                        newValue
-                                                                            .text
-                                                                            .length);
-                                                                newCursorPosition =
-                                                                    newCursorPosition.clamp(
-                                                                      0,
-                                                                      formatted
-                                                                          .length,
-                                                                    );
-                                                                return newValue.copyWith(
-                                                                  text:
-                                                                      formatted,
-                                                                  selection:
-                                                                      TextSelection.collapsed(
-                                                                        offset:
-                                                                            newCursorPosition,
-                                                                      ),
-                                                                );
-                                                              } catch (e) {
-                                                                return newValue;
-                                                              }
-                                                            }),
-                                                          ],
+                                                          inputFormatters: const [PaymentThousandsInputFormatter()],
                                                           onChanged: (value) {
+                                                            _paymentEdits.schedule(payment["paymentAmountController"] as Object, () {
                                                             String
                                                             numericValue = value
                                                                 .replaceAll(
@@ -3418,6 +3287,7 @@ class _MGraceCustomersDetailsState extends State<MGraceCustomersDetails> {
                                                               totalDue =
                                                                   _calculateTotalDue();
                                                             });
+                                                          });
                                                           },
                                                           decoration: InputDecoration(
                                                             border:

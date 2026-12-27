@@ -4,6 +4,18 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:su_hesapey25/drawer_menu.dart';
 import 'package:su_hesapey25/screens.dart/go_installment.dart';
+import 'package:su_hesapey25/screens.dart/installment_periods.dart';
+import 'package:su_hesapey25/screens.dart/payment_decimal_input.dart';
+
+class _PaymentPeriod {
+  final months = TextEditingController();
+  final amount = TextEditingController();
+
+  void dispose() {
+    months.dispose();
+    amount.dispose();
+  }
+}
 
 class InstallmentsScreen extends StatefulWidget {
   const InstallmentsScreen({super.key});
@@ -13,6 +25,19 @@ class InstallmentsScreen extends StatefulWidget {
 }
 
 class _InstallmentsScreenState extends State<InstallmentsScreen> {
+  bool _usePeriods = false;
+  final List<_PaymentPeriod> _periods = [_PaymentPeriod()];
+
+  int get _periodMonths => _periods.fold(0, (sum, p) => sum + (int.tryParse(p.months.text) ?? 0));
+  int get _periodTotalHalalas => _periods.fold(0, (sum, p) =>
+      sum + (int.tryParse(p.months.text) ?? 0) * installmentHalalas(_parseNum(p.amount.text)));
+  int get _remainingHalalas => installmentHalalas(_parseNum(_controllers[7].text) - _parseNum(_controllers[5].text)) - _periodTotalHalalas;
+
+  List<Map<String, dynamic>> get _periodData => _periods.map((p) => <String, dynamic>{
+    'months': int.tryParse(p.months.text) ?? 0,
+    'amount': _parseNum(p.amount.text),
+  }).toList();
+
   final List<TextEditingController> _controllers = [];
   final List<Map<String, dynamic>> _cars = [];
 
@@ -118,7 +143,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
     final cleaned = text
         .replaceAll(',', '')
         .replaceAll('٬', '')
-        .replaceAll('،', '');
+        .replaceAll('،', '')
+        .replaceAll('٫', '.')
+        .replaceAllMapped(RegExp(r'[٠-٩]'), (m) => (m[0]!.codeUnitAt(0) - 0x660).toString());
     return double.tryParse(cleaned) ?? 0;
   }
 
@@ -197,7 +224,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
       double installment = _parseNum(_controllers[8].text);
 
       // Duration calculations
-      double months = installment > 0 ? (netBill - advance) / installment : 0;
+      double months = _usePeriods ? _periodMonths.toDouble() : (installment > 0 ? (netBill - advance) / installment : 0);
       _controllers[9].text = months.toString();
       _controllers[10].text = (months / 12).toStringAsFixed(2);
 
@@ -441,7 +468,12 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         'advance_payment': _parseNum(_controllers[5].text),
         'discount': _parseNum(_controllers[6].text),
         'net_promissory_note': _parseNum(_controllers[7].text),
-        'monthly_installment': _parseNum(_controllers[8].text),
+        'monthly_installment': _usePeriods ? 0 : _parseNum(_controllers[8].text),
+        'payment_system': _usePeriods ? 'periods' : 'regular',
+        if (_usePeriods) 'payment_periods': _periodData,
+        if (_usePeriods) 'profit_ratio': _parseNum(_controllers[7].text) == 0
+            ? 0.0
+            : _parseNum(_controllers[17].text) / _parseNum(_controllers[7].text),
         'duration_months': _parseNum(_controllers[9].text),
         'duration_years': _parseNum(_controllers[10].text),
         'total_paid': _parseNum(_controllers[11].text),
@@ -472,9 +504,25 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         'timestamp': FieldValue.serverTimestamp(),
       };
 
-      await FirebaseFirestore.instance
-          .collection("installments")
-          .add(installmentData);
+      final collection = FirebaseFirestore.instance.collection("installments");
+      if (_usePeriods) {
+        final customer = collection.doc();
+        final payments = buildPeriodPayments(
+          periods: _periodData,
+          firstMonth: DateTime.parse(_controllers[3].text),
+          advance: _parseNum(_controllers[5].text),
+          netBill: _parseNum(_controllers[7].text),
+          totalProfit: _parseNum(_controllers[17].text),
+        );
+        final batch = FirebaseFirestore.instance.batch();
+        batch.set(customer, installmentData);
+        for (final payment in payments) {
+          batch.set(customer.collection('payments').doc('month_${payment['month_number']}'), payment);
+        }
+        await batch.commit();
+      } else {
+        await collection.add(installmentData);
+      }
 
       setState(() => _showSuccessDialog = true);
       await Future.delayed(const Duration(seconds: 1));
@@ -489,7 +537,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("❌ حدث خطأ أثناء الحفظ: $e"),
-          duration: Duration(seconds: 2),
+          duration: Duration(seconds: 1),
         ),
       );
     }
@@ -574,7 +622,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         controller: _controllers[index],
         decoration: InputDecoration(
           labelText:
-              '${_fieldLabels[index]}${_optionalFields.contains(index) ? '' : ' *'}',
+              '${_usePeriods && index == 14 ? 'متوسط الربح الشهري' : _usePeriods && index == 15 ? 'متوسط الربح السنوي' : _fieldLabels[index]}${_optionalFields.contains(index) ? '' : ' *'}',
           border: OutlineInputBorder(),
           prefixIcon: Icon(
             isDate
@@ -754,6 +802,119 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
     );
   }
 
+  Widget _buildPaymentSystem() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            const Text('نظام السداد', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, fontFamily: 'Amiri')),
+            DropdownButton<bool>(
+              isExpanded: true,
+              value: _usePeriods,
+              items: const [
+                DropdownMenuItem(value: false, child: Text('قسط موحد')),
+                DropdownMenuItem(value: true, child: Text('قسط متعدد المبالغ')),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() => _usePeriods = value);
+                _updateCalculations();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPeriods() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            const Text('تفاصيل الفترات', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, fontFamily: 'Amiri', color: Color(0xFF1E3A8A))),
+            if (_usePeriods) ...[
+              for (int i = 0; i < _periods.length; i++)
+                Padding(
+                  key: ObjectKey(_periods[i]),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('الفترة ${i + 1}', textAlign: TextAlign.right,
+                        style: const TextStyle(fontFamily: 'Amiri', fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E3A8A))),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(child: TextField(
+                          controller: _periods[i].months,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontFamily: 'Amiri'),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          decoration: const InputDecoration(labelText: 'عدد الشهور', border: OutlineInputBorder(), prefixIcon: Icon(Icons.calendar_month)),
+                          onChanged: (_) => _updateCalculations(),
+                        )),
+                        const SizedBox(width: 8),
+                        Expanded(child: TextField(
+                          controller: _periods[i].amount,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontFamily: 'Amiri'),
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: const [PaymentDecimalInputFormatter()],
+                          decoration: const InputDecoration(labelText: 'قيمة القسط', border: OutlineInputBorder(), prefixIcon: Icon(Icons.payments_outlined)),
+                          onChanged: (_) => _updateCalculations(),
+                        )),
+                        if (_periods.length > 1)
+                          IconButton(
+                            tooltip: 'حذف الفترة',
+                            icon: const Icon(Icons.delete, color: Colors.red),
+                            onPressed: () {
+                              final period = _periods.removeAt(i);
+                              setState(() {});
+                              // Dispose after the removed fields leave the tree.
+                              WidgetsBinding.instance.addPostFrameCallback((_) => period.dispose());
+                              _updateCalculations();
+                            },
+                          ),
+                      ]),
+                      const SizedBox(height: 8),
+                      Text('إجمالي الفترة ${_formatNumber((int.tryParse(_periods[i].months.text) ?? 0) * _parseNum(_periods[i].amount.text))} ر.س',
+                        textAlign: TextAlign.right, style: const TextStyle(fontFamily: 'Amiri', fontSize: 16)),
+                      if (i < _periods.length - 1) const Divider(),
+                    ],
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: () => setState(() => _periods.add(_PaymentPeriod())),
+                style: TextButton.styleFrom(foregroundColor: const Color(0xFF1E3A8A), textStyle: const TextStyle(fontFamily: 'Amiri', fontSize: 16)),
+                icon: const Icon(Icons.add),
+                label: const Text('إضافة فترة'),
+              ),
+              const Divider(),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('إجمالي الشهور ${_periodMonths}', textAlign: TextAlign.right, style: const TextStyle(fontFamily: 'Amiri', fontWeight: FontWeight.bold)),
+                    Text('إجمالي الأقساط ${_formatNumber(_periodTotalHalalas / 100)} ر.س', textAlign: TextAlign.right, style: const TextStyle(fontFamily: 'Amiri', fontWeight: FontWeight.bold)),
+                    Text('المتبقي من مبلغ السداد ${_formatNumber(_remainingHalalas / 100)} ر.س',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontFamily: 'Amiri', fontWeight: FontWeight.bold, color: _remainingHalalas < 0 ? Colors.red : const Color(0xFF1E3A8A))),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -778,6 +939,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
             padding: EdgeInsets.all(16),
             child: Column(
               children: [
+                _buildPaymentSystem(),
                 // ✅ بطاقة معلومات العميل (اسم + هوية + جوال)
                 Card(
                   child: Padding(
@@ -902,6 +1064,8 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                   ),
                 ),
 
+                if (_usePeriods) _buildPeriods(),
+
                 // Payment Details
                 Card(
                   child: Padding(
@@ -917,7 +1081,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                             color: Color(0xFF1E3A8A),
                           ),
                         ),
-                        _buildField(8),
+                        if (!_usePeriods) _buildField(8),
                         _buildField(9),
                         _buildField(10),
                         _buildField(11),
@@ -1015,6 +1179,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
 
   @override
   void dispose() {
+    for (final period in _periods) {
+      period.dispose();
+    }
     for (var controller in _controllers) {
       controller.dispose();
     }
@@ -1030,14 +1197,14 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
 
   bool _validateFields() {
     // ✅ الحقول المطلوبة يدوياً فقط (تخطي الحقول المحسوبة تلقائياً)
-    final requiredFields = [0, 1, 2, 3, 4, 5, 6, 8, 18, 19, 20, 21, 22, 23];
+    final requiredFields = [0, 1, 2, 3, 4, 5, 6, if (!_usePeriods) 8, 18, 19, 20, 21, 22, 23];
 
     for (int i in requiredFields) {
       if (_controllers[i].text.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ يجب ملء حقل ${_fieldLabels[i]}"),
-            duration: Duration(seconds: 2),
+            duration: Duration(seconds: 1),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -1055,7 +1222,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ يجب ملء جميع حقول السيارات"),
-            duration: Duration(seconds: 2),
+            duration: Duration(seconds: 1),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -1066,7 +1233,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ كمية السيارة يجب أن تكون رقماً صحيحاً"),
-            duration: Duration(seconds: 2),
+            duration: Duration(seconds: 1),
           ),
         );
         return false;
@@ -1076,21 +1243,40 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ سعر السيارة يجب أن يكون رقماً"),
-            duration: Duration(seconds: 2),
+            duration: Duration(seconds: 1),
           ),
         );
         return false;
       }
     }
 
-    final numericFields = [4, 5, 6, 8];
+    if (_usePeriods) {
+      final valid = _periods.every((p) =>
+          (int.tryParse(p.months.text) ?? 0) > 0 && _parseNum(p.amount.text) > 0);
+      String? error;
+      if (!valid) {
+        error = 'أدخل عدد شهور وقيمة قسط موجبين لكل فترة';
+      } else if (_periodMonths > 499) {
+        error = 'الحد الأقصى لجدول السداد 499 شهرًا';
+      } else if (_remainingHalalas != 0) {
+        error = 'يجب أن يساوي مجموع الفترات صافي الكمبيالة بعد المقدم';
+      } else if (DateTime.tryParse(_controllers[3].text) == null) {
+        error = 'تاريخ الاستحقاق غير صالح';
+      }
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+        return false;
+      }
+    }
+
+    final numericFields = [4, 5, 6, if (!_usePeriods) 8];
     for (int i in numericFields) {
       final cleanedText = _controllers[i].text.replaceAll(',', '');
       if (double.tryParse(cleanedText) == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("⚠️ حقل ${_fieldLabels[i]} يجب أن يحتوي على رقم"),
-            duration: Duration(seconds: 2),
+            duration: Duration(seconds: 1),
           ),
         );
         return false;

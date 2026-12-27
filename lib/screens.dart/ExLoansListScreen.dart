@@ -913,6 +913,8 @@ class _ExLoansListScreenState extends State<ExLoansListScreen> {
                                                                 customerName:
                                                                     data['customer_name'] ??
                                                                     "غير معروف",
+                                                                serialNumber:
+                                                                    filteredDocs.indexOf(doc) + 1,
                                                               ),
                                                         ),
                                                       );

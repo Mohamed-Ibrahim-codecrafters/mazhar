@@ -124,7 +124,7 @@ class _AddExpensePageState extends State<AddExpense> {
         const SnackBar(
           content: Text('تم حفظ المصروف بنجاح ✅'),
           backgroundColor: Colors.green,
-          duration: Duration(seconds: 2),
+          duration: Duration(seconds: 1),
         ),
       );
     } catch (e) {
@@ -185,7 +185,7 @@ class _AddExpensePageState extends State<AddExpense> {
   //       _showSuccessMessage = true;
   //     });
 
-  //     await Future.delayed(const Duration(seconds: 2));
+  //     await Future.delayed(const Duration(seconds: 1));
 
   //     if (!mounted) return;
 

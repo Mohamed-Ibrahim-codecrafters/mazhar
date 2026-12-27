@@ -2509,6 +2509,8 @@ class _GraceCustomerState extends State<ExpiredGrceCustomer> {
                                                                 ExpiredGraceCustomersDetails(
                                                                   customerId:
                                                                       doc.id,
+                                                                  serialNumber:
+                                                                      filteredDocs.indexOf(doc) + 1,
                                                                 ),
                                                       ),
                                                     );

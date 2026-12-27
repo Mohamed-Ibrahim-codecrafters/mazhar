@@ -718,7 +718,7 @@ class _LoansScreenState extends State<LoansScreen> {
 
   void saveLoanData() async {
     // ✅ التحقق من الحقول المطلوبة فقط (تخطي الملاحظات والحقول المحسوبة)
-    final requiredFields = [0, 1, 2, 3, 6, 8, 9, 10, 11];
+    final requiredFields = [0, 1, 2, 3];
 
     bool hasEmptyFields = false;
     String emptyFields = '';

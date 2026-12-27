@@ -760,6 +760,8 @@ class _MGraceCustomerState extends State<MGraceCustomer> {
                                                             MGraceCustomersDetails(
                                                               customerId:
                                                                   doc.id,
+                                                              serialNumber:
+                                                                  filteredDocs.indexOf(doc) + 1,
                                                             ),
                                                   ),
                                                 );

@@ -2193,7 +2193,7 @@ class _ReportsDashboardState extends State<ReportsDashboard> {
                     ),
                   ),
                   pw.Text(
-                    'هذا التقرير تم إنشاؤه تلقائياً من نظام المزهر للعقارات',
+                    'هذا التقرير تم إنشاؤه تلقائياً من نظام TIBR | تِبْر للعقارات',
                     style: pw.TextStyle(font: _arabicFont, fontSize: 12),
                   ),
                 ],

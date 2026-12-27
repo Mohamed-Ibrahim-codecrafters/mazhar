@@ -1,3 +1,4 @@
+import 'package:su_hesapey25/screens.dart/payment_decimal_input.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,8 +32,11 @@ class _PaymentsPageState extends State<ExClientPayment> {
     _loadPayments();
   }
 
+  final _paymentEdits = PaymentEditScheduler();
+
   @override
   void dispose() {
+    _paymentEdits.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -89,10 +93,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
             'paymentAmountController': TextEditingController(
               text:
                   paymentData['paidAmount'] != null
-                      ? NumberFormat(
-                        '#,###',
-                        'ar',
-                      ).format(paymentData['paidAmount'].toInt())
+                      ? formatPaymentAmount(paymentData['paidAmount'] as num)
                       : '',
             ),
           });
@@ -258,7 +259,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
   //       _showSuccessDialog = true;
   //     });
 
-  //     Future.delayed(const Duration(seconds: 2), () {
+  //     Future.delayed(const Duration(seconds: 1), () {
   //       if (mounted) setState(() => _showSuccessDialog = false);
   //     });
   //   } catch (e) {
@@ -269,6 +270,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
   //   }
   // }
   Future<void> _savePayments() async {
+    _paymentEdits.flush();
     if (_isSaving) return;
 
     // ✅ الاختيار الافتراضي: حفظ + إرسال تنبيه
@@ -468,7 +470,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
             payment['paymentAmountController'].text.isEmpty
                 ? null
                 : double.tryParse(
-                  payment['paymentAmountController'].text.replaceAll(',', ''),
+                  payment['paymentAmountController'].text.replaceAll(',', '').replaceAll('٬', ''),
                 );
 
         batch.set(docRef, {
@@ -508,7 +510,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
         await _sendWhatsAppNotification();
       }
 
-      Future.delayed(const Duration(seconds: 2), () {
+      Future.delayed(const Duration(seconds: 1), () {
         if (mounted) setState(() => _showSuccessDialog = false);
       });
     } catch (e) {
@@ -759,7 +761,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
               ),
               const SizedBox(height: 4),
               Text(
-                NumberFormat('#,###', 'ar').format(value.toInt()),
+                NumberFormat('#,##0.##', 'ar').format(value),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
@@ -1054,50 +1056,9 @@ class _PaymentsPageState extends State<ExClientPayment> {
                                                 decimal: true,
                                               ),
                                           textAlign: TextAlign.center,
-                                          inputFormatters: [
-                                            FilteringTextInputFormatter.allow(
-                                              RegExp(r'^[\d,٬]*\.?\d{0,2}'),
-                                            ),
-                                            TextInputFormatter.withFunction((
-                                              oldValue,
-                                              newValue,
-                                            ) {
-                                              try {
-                                                final text = newValue.text
-                                                    .replaceAll(',', '')
-                                                    .replaceAll('٬', '');
-                                                if (text.isEmpty) {
-                                                  // إذا كان الحقل فارغاً، نعتبره null
-                                                  setState(() {
-                                                    payment['paidAmount'] =
-                                                        null;
-                                                    payment['remainingAmount'] =
-                                                        payment['paymentAmount'];
-                                                    payment['isPaid'] = false;
-                                                    _calculateTotals();
-                                                  });
-                                                  return newValue;
-                                                }
-                                                final number =
-                                                    double.tryParse(text) ?? 0;
-                                                final formatted = NumberFormat(
-                                                  '#,###',
-                                                  'ar',
-                                                ).format(number.toInt());
-                                                return TextEditingValue(
-                                                  text: formatted,
-                                                  selection:
-                                                      TextSelection.collapsed(
-                                                        offset:
-                                                            formatted.length,
-                                                      ),
-                                                );
-                                              } catch (e) {
-                                                return newValue;
-                                              }
-                                            }),
-                                          ],
+                                          inputFormatters: const [PaymentDecimalInputFormatter()],
                                           onChanged: (value) {
+                                            _paymentEdits.schedule(payment['paymentAmountController'] as Object, () {
                                             String numericValue = value
                                                 .replaceAll(',', '')
                                                 .replaceAll('٬', '');
@@ -1111,8 +1072,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
                                             final amount =
                                                 payment['paymentAmount'] ?? 0.0;
 
-                                            setState(() {
-                                              payment['paidAmount'] = paid;
+                                            payment['paidAmount'] = paid;
                                               payment['remainingAmount'] =
                                                   paid != null
                                                       ? amount - paid
@@ -1121,7 +1081,7 @@ class _PaymentsPageState extends State<ExClientPayment> {
                                                   payment['remainingAmount'] <=
                                                   0;
                                               _calculateTotals();
-                                            });
+                                          });
                                           },
                                           decoration: InputDecoration(
                                             border: InputBorder.none,

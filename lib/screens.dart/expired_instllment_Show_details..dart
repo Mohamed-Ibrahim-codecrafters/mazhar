@@ -476,7 +476,7 @@ class _InstllmentShowDetailsState extends State<ExpiredInstllmentShowDetails> {
         showSuccessDialog = true;
       });
 
-      Future.delayed(const Duration(seconds: 2), () {
+      Future.delayed(const Duration(seconds: 1), () {
         if (mounted) Navigator.of(context, rootNavigator: true).pop();
       });
     } catch (e) {

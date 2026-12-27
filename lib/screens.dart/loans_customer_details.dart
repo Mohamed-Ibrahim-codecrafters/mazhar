@@ -1467,7 +1467,7 @@
 // // //       _showSuccessDialog('تم نقل القرض إلى القروض المنتهية بنجاح');
 
 // // //       // رجوع للصفحة السابقة بعد ثانية ونصف
-// // //       await Future.delayed(const Duration(milliseconds: 1500));
+// // //       await Future.delayed(const Duration(seconds: 1));
 // // //       if (!mounted) return;
 // // //       Navigator.of(context).pop();
 // // //     } catch (e) {
@@ -3045,7 +3045,7 @@
 // //       Navigator.of(context).pop();
 // //       _showSuccessDialog('تم نقل القرض إلى القروض المنتهية بنجاح');
 
-// //       await Future.delayed(const Duration(milliseconds: 1500));
+// //       await Future.delayed(const Duration(seconds: 1));
 // //       if (!mounted) return;
 // //       Navigator.of(context).pop();
 // //     } catch (e) {
@@ -4956,7 +4956,7 @@
 //       Navigator.of(context).pop();
 //       _showSuccessDialog('تم نقل القرض إلى القروض المنتهية بنجاح');
 
-//       await Future.delayed(const Duration(milliseconds: 1500));
+//       await Future.delayed(const Duration(seconds: 1));
 //       if (!mounted) return;
 //       Navigator.of(context).pop();
 //     } catch (e) {
@@ -4981,11 +4981,13 @@ import 'package:url_launcher/url_launcher.dart';
 class LoanDetailsScreen extends StatefulWidget {
   final String loanId;
   final String customerName;
+  final int? serialNumber;
 
   const LoanDetailsScreen({
     super.key,
     required this.loanId,
     required this.customerName,
+    this.serialNumber,
   });
 
   @override
@@ -6009,7 +6011,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
                 vertical: 12,
               ),
               title: Text(
-                'تفاصيل قرض: ${widget.customerName}',
+          'تفاصيل قرض: ${widget.serialNumber == null ? '' : '( ${widget.serialNumber} ) - '}${widget.customerName}',
                 style: const TextStyle(
                   color: Colors.yellow,
                   fontWeight: FontWeight.bold,
@@ -6740,7 +6742,7 @@ class _LoanDetailsScreenState extends State<LoanDetailsScreen> {
       Navigator.of(context).pop();
       _showSuccessDialog('تم نقل القرض إلى القروض المنتهية بنجاح');
 
-      await Future.delayed(const Duration(milliseconds: 1500));
+      await Future.delayed(const Duration(seconds: 1));
       if (!mounted) return;
       Navigator.of(context).pop();
     } catch (e) {

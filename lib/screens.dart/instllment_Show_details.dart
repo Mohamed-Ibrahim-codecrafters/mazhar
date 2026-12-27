@@ -1,3 +1,5 @@
+import 'package:su_hesapey25/screens.dart/installment_periods.dart';
+import 'package:su_hesapey25/screens.dart/period_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
@@ -74,6 +76,42 @@ class _InstllmentShowDetailsState extends State<InstllmentShowDetails> {
   double totalPaid = 0;
   double totalRemaining = 0;
   double totalDue = 0;
+  bool periodsChanged = false;
+  bool get isPeriodSystem => widget.carDetails['payment_system'] == 'periods';
+  bool get canEditPeriods => widget.carDetails['can_edit_periods'] == true;
+  late List<Map<String, dynamic>> periods =
+      (widget.carDetails['payment_periods'] as List? ?? [])
+          .map((p) => Map<String, dynamic>.from(p as Map)).toList();
+
+  Future<void> _editPeriods() async {
+    if (!canEditPeriods) return;
+    final result = await showDialog<List<Map<String, dynamic>>>(
+      context: context,
+      builder: (_) => PeriodEditor(periods: periods, target: netBill - advancePayment),
+    );
+    if (result != null && mounted) {
+      setState(() {
+        periods = result;
+        periodsChanged = true;
+      });
+      _recalculateBill();
+    }
+  }
+
+  Widget _periodCard() => Card(
+    elevation: 3,
+    margin: const EdgeInsets.symmetric(vertical: 10),
+    child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+      const Text('تفاصيل الفترات', style: TextStyle(fontFamily: 'Amiri', fontSize: 16, fontWeight: FontWeight.bold, color: Colors.blue)),
+      for (int i = 0; i < periods.length; i++)
+        Text('الفترة ${i + 1}   ·   ${periods[i]['months']} شهر   ×   ${formatNumber2(periods[i]['amount'])} ر.س',
+          style: const TextStyle(fontFamily: 'Amiri')),
+      if (!canEditPeriods)
+        const Text('الفترات غير قابلة للتعديل لأن العميل يحتوي على سداد', style: TextStyle(color: Colors.red, fontFamily: 'Amiri'))
+      else if (isEditing)
+        TextButton.icon(onPressed: _editPeriods, icon: const Icon(Icons.edit), label: const Text('تعديل الفترات')),
+    ])),
+  );
 
   @override
   void initState() {
@@ -362,11 +400,15 @@ class _InstllmentShowDetailsState extends State<InstllmentShowDetails> {
       discount = _parseNumber(discountController.text);
 
       netBill = billAmount - discount;
-      totalPaid = advancePayment;
-      totalRemaining = netBill - advancePayment;
-      totalDue = 0;
+      totalPaid = isPeriodSystem && !canEditPeriods
+          ? _getDetailNumber(['إجمالي المدفوع', 'total_paid'])
+          : advancePayment;
+      totalRemaining = netBill - totalPaid;
+      if (totalRemaining <= 0 || canEditPeriods) totalDue = 0;
 
-      if (monthlyInstallment > 0) {
+      if (isPeriodSystem) {
+        months = periods.fold<double>(0, (sum, p) => sum + (p['months'] as num? ?? 0).toDouble());
+      } else if (monthlyInstallment > 0) {
         months = (netBill - advancePayment) / monthlyInstallment;
       } else {
         months = 0;
@@ -407,6 +449,21 @@ class _InstllmentShowDetailsState extends State<InstllmentShowDetails> {
 
     try {
       _recalculateBill();
+      final customerRef = FirebaseFirestore.instance.collection('installments').doc(widget.customerId);
+      if (isPeriodSystem) {
+        final scheduled = periods.fold<int>(0, (sum, p) =>
+            sum + (p['months'] as int? ?? 0) * installmentHalalas(p['amount'] as num? ?? 0));
+        if (scheduled != installmentHalalas(netBill - advancePayment)) {
+          throw StateError('مجموع الفترات لا يساوي صافي الكمبيالة بعد المقدم');
+        }
+      }
+      if (periodsChanged) {
+        final fresh = (await customerRef.get()).data();
+        if (fresh == null || installmentHalalas(fresh['total_paid'] as num? ?? 0) !=
+            installmentHalalas(fresh['advance_payment'] as num? ?? 0)) {
+          throw StateError('الفترات غير قابلة للتعديل لأن العميل يحتوي على سداد');
+        }
+      }
 
       // تحديث بيانات العميل + الحقول الجديدة
       await FirebaseFirestore.instance
@@ -474,18 +531,41 @@ class _InstllmentShowDetailsState extends State<InstllmentShowDetails> {
             "duration_years": years,
             "total_paid": totalPaid,
             "total_remaining": totalRemaining,
-            "total_due": totalDue,
+            "total_due": totalRemaining <= 0 ? 0.0 : totalDue,
             "advance_payment": advancePayment,
             "monthly_installment": monthlyInstallment,
           });
 
+      if (periodsChanged) {
+        final due = DateTime.tryParse(widget.carDetails['تاريخ الاستحقاق']?.toString() ?? '');
+        if (due == null) throw StateError('تاريخ الاستحقاق غير صالح');
+        final payments = buildPeriodPayments(
+          periods: periods, firstMonth: due, advance: advancePayment,
+          netBill: netBill, totalProfit: totalProfit,
+        );
+        final old = await customerRef.collection('payments').get();
+        final batch = FirebaseFirestore.instance.batch();
+        final ids = payments.map((p) => 'month_${p['month_number']}').toSet();
+        for (final doc in old.docs) {
+          if (!ids.contains(doc.id)) batch.delete(doc.reference);
+        }
+        for (final p in payments) {
+          batch.set(customerRef.collection('payments').doc('month_${p['month_number']}'), p);
+        }
+        batch.update(customerRef, {
+          'payment_periods': periods,
+          'profit_ratio': netBill == 0 ? 0 : totalProfit / netBill,
+          'last_update': FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
+      }
       setState(() {
         isSaving = false;
         isEditing = false;
         showSuccessDialog = true;
       });
 
-      Future.delayed(const Duration(seconds: 2), () {
+      Future.delayed(const Duration(seconds: 1), () {
         if (mounted) Navigator.of(context, rootNavigator: true).pop();
       });
     } catch (e) {
@@ -735,6 +815,7 @@ class _InstllmentShowDetailsState extends State<InstllmentShowDetails> {
                   ),
                 ),
 
+                if (isPeriodSystem) _periodCard(),
                 // جدول تفاصيل الكمبيالة
                 Card(
                   elevation: 3,

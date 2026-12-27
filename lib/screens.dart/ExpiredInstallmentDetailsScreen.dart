@@ -1,3 +1,4 @@
+import 'package:su_hesapey25/screens.dart/payment_decimal_input.dart';
 // 😀😀😀😀😀
 
 import 'package:flutter/material.dart';
@@ -9,8 +10,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 class Expiredinstallmentdetailsscreen extends StatefulWidget {
   final String customerId;
+  final int? serialNumber;
 
-  const Expiredinstallmentdetailsscreen({super.key, required this.customerId});
+  const Expiredinstallmentdetailsscreen({super.key, required this.customerId, this.serialNumber});
 
   @override
   _InstallmentDetailsScreenState createState() =>
@@ -24,7 +26,9 @@ class _InstallmentDetailsScreenState
   double monthlyInstallment = 0.0;
   double totalPaid = 0.0;
   double totalRemaining = 0.0;
-  double totalDue = 0.0;
+  double _totalDue = 0.0;
+  double get totalDue => totalRemaining <= 0 ? 0.0 : _totalDue;
+  set totalDue(double value) => _totalDue = value;
   double netPromissoryNote = 0.0;
   double advancePayment = 0.0;
   List<Map<String, dynamic>> installments = [];
@@ -45,8 +49,11 @@ class _InstallmentDetailsScreenState
     _fetchCustomerData();
   }
 
+  final _paymentEdits = PaymentEditScheduler();
+
   @override
   void dispose() {
+    _paymentEdits.dispose();
     // ✅ تنظيف الـ controllers
     for (var controller in noteControllers.values) {
       controller.dispose();
@@ -290,7 +297,7 @@ class _InstallmentDetailsScreenState
               "paymentAmountController": TextEditingController(
                 text:
                     paidAmount != null
-                        ? NumberFormat('#,###', 'ar').format(paidAmount.toInt())
+                        ? formatPaymentAmount(paidAmount)
                         : "",
               ),
             });
@@ -539,7 +546,7 @@ class _InstallmentDetailsScreenState
   //       showSuccessDialog = true;
   //     });
 
-  //     Future.delayed(const Duration(seconds: 2), () {
+  //     Future.delayed(const Duration(seconds: 1), () {
   //       if (mounted) setState(() => showSuccessDialog = false);
   //     });
   //   } catch (e) {
@@ -550,6 +557,7 @@ class _InstallmentDetailsScreenState
   //   }
   // }
   Future<void> _saveChanges() async {
+    _paymentEdits.flush();
     if (isSaving) return;
 
     // ✅ الاختيار الافتراضي: حفظ + إرسال تنبيه
@@ -792,7 +800,7 @@ class _InstallmentDetailsScreenState
         await _sendWhatsAppNotification();
       }
 
-      Future.delayed(const Duration(seconds: 2), () {
+      Future.delayed(const Duration(seconds: 1), () {
         if (mounted) setState(() => showSuccessDialog = false);
       });
     } catch (e) {
@@ -1283,7 +1291,7 @@ class _InstallmentDetailsScreenState
       appBar: AppBar(
         centerTitle: true,
         title: Text(
-          customerName,
+          '${widget.serialNumber == null ? '' : '( ${widget.serialNumber} ) - '}$customerName',
           style: const TextStyle(
             fontFamily: 'Amiri',
             color: Colors.yellow,
@@ -1656,7 +1664,7 @@ class _InstallmentDetailsScreenState
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["installment_amount"] ??
@@ -1793,7 +1801,7 @@ class _InstallmentDetailsScreenState
                 //                                         ),
                 //                                 child: Text(
                 //                                   NumberFormat(
-                //                                     '#,###',
+                //                                     '#,##0.##',
                 //                                     'ar',
                 //                                   ).format(
                 //                                     (installment["installment_amount"] ??
@@ -1856,7 +1864,7 @@ class _InstallmentDetailsScreenState
                 //                                           0;
                 //                                       final formatted =
                 //                                           NumberFormat(
-                //                                             '#,###',
+                //                                             '#,##0.##',
                 //                                             'ar',
                 //                                           ).format(
                 //                                             number.toInt(),
@@ -2017,7 +2025,7 @@ class _InstallmentDetailsScreenState
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["amount_paid"] ??
@@ -2044,7 +2052,7 @@ class _InstallmentDetailsScreenState
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["remaining_amount"] ??
@@ -2071,7 +2079,7 @@ class _InstallmentDetailsScreenState
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["due_amount"] ??
@@ -2459,12 +2467,11 @@ class _InstallmentDetailsScreenState
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["installment_amount"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                                0.0),
                                                       ),
                                                       style: const TextStyle(
                                                         fontFamily: 'Amiri',
@@ -2604,12 +2611,11 @@ class _InstallmentDetailsScreenState
                                                               ),
                                                       child: Text(
                                                         NumberFormat(
-                                                          '#,###',
+                                                          '#,##0.##',
                                                           'ar',
                                                         ).format(
                                                           (installment["installment_amount"] ??
-                                                                  0.0)
-                                                              .toInt(),
+                                                                  0.0),
                                                         ),
                                                         style: const TextStyle(
                                                           fontFamily: 'Amiri',
@@ -2638,79 +2644,12 @@ class _InstallmentDetailsScreenState
                                                             FontWeight.bold,
                                                       ),
                                                       keyboardType:
-                                                          TextInputType.number,
+                                                          TextInputType.numberWithOptions(decimal: true),
                                                       textAlign:
                                                           TextAlign.center,
-                                                      inputFormatters: [
-                                                        FilteringTextInputFormatter.allow(
-                                                          RegExp(
-                                                            r'^[\d,٬]*\.?\d{0,2}',
-                                                          ),
-                                                        ),
-                                                        TextInputFormatter.withFunction((
-                                                          oldValue,
-                                                          newValue,
-                                                        ) {
-                                                          try {
-                                                            final text =
-                                                                newValue.text
-                                                                    .replaceAll(
-                                                                      ',',
-                                                                      '',
-                                                                    )
-                                                                    .replaceAll(
-                                                                      '٬',
-                                                                      '',
-                                                                    );
-                                                            if (text.isEmpty)
-                                                              return newValue;
-                                                            final cursorPosition =
-                                                                newValue
-                                                                    .selection
-                                                                    .base
-                                                                    .offset;
-                                                            final number =
-                                                                double.tryParse(
-                                                                  text,
-                                                                ) ??
-                                                                0;
-                                                            final formatted =
-                                                                NumberFormat(
-                                                                  '#,###',
-                                                                  'ar',
-                                                                ).format(
-                                                                  number
-                                                                      .toInt(),
-                                                                );
-                                                            int
-                                                            newCursorPosition =
-                                                                cursorPosition +
-                                                                (formatted
-                                                                        .length -
-                                                                    newValue
-                                                                        .text
-                                                                        .length);
-                                                            newCursorPosition =
-                                                                newCursorPosition
-                                                                    .clamp(
-                                                                      0,
-                                                                      formatted
-                                                                          .length,
-                                                                    );
-                                                            return newValue.copyWith(
-                                                              text: formatted,
-                                                              selection:
-                                                                  TextSelection.collapsed(
-                                                                    offset:
-                                                                        newCursorPosition,
-                                                                  ),
-                                                            );
-                                                          } catch (e) {
-                                                            return newValue;
-                                                          }
-                                                        }),
-                                                      ],
+                                                      inputFormatters: const [PaymentThousandsInputFormatter()],
                                                       onChanged: (value) {
+                                                        _paymentEdits.schedule(installment["paymentAmountController"] as Object, () {
                                                         String numericValue =
                                                             value
                                                                 .replaceAll(
@@ -2728,19 +2667,18 @@ class _InstallmentDetailsScreenState
                                                                       numericValue,
                                                                     ) ??
                                                                     0.0);
-                                                        setState(() {
-                                                          installment["payment_amount"] =
+                                                        installment["payment_amount"] =
                                                               newPayment;
                                                           installment["payment_status"] =
                                                               (newPayment !=
                                                                       null)
                                                                   ? "مسدد"
                                                                   : "غير مسدد";
-                                                        });
                                                         _updateAllCalculations();
                                                         setState(() {});
+                                                      });
                                                       },
-                                                      decoration: InputDecoration(
+decoration: InputDecoration(
                                                         border:
                                                             InputBorder.none,
                                                         contentPadding:
@@ -2851,12 +2789,11 @@ class _InstallmentDetailsScreenState
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["amount_paid"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                                0.0),
                                                       ),
                                                       style: TextStyle(
                                                         fontFamily: 'Amiri',
@@ -2879,12 +2816,11 @@ class _InstallmentDetailsScreenState
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["remaining_amount"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                                0.0),
                                                       ),
                                                       style: TextStyle(
                                                         fontFamily: 'Amiri',
@@ -2907,12 +2843,11 @@ class _InstallmentDetailsScreenState
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["due_amount"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                                0.0),
                                                       ),
                                                       style: TextStyle(
                                                         fontFamily: 'Amiri',

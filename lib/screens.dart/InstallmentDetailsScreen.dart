@@ -1,3 +1,6 @@
+import 'package:su_hesapey25/screens.dart/payment_decimal_input.dart';
+import 'package:su_hesapey25/screens.dart/installment_periods.dart';
+import 'package:su_hesapey25/screens.dart/reschedule_installments_dialog.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,8 +12,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 class InstallmentDetailsScreen extends StatefulWidget {
   final String customerId;
+  final int? serialNumber;
 
-  const InstallmentDetailsScreen({super.key, required this.customerId});
+  const InstallmentDetailsScreen({
+    super.key,
+    required this.customerId,
+    this.serialNumber,
+  });
 
   @override
   _InstallmentDetailsScreenState createState() =>
@@ -21,9 +29,12 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
   String customerName = "تحميل...";
   double durationMonths = 0;
   double monthlyInstallment = 0.0;
+  double? profitRatio;
   double totalPaid = 0.0;
   double totalRemaining = 0.0;
-  double totalDue = 0.0;
+  double _totalDue = 0.0;
+  double get totalDue => totalRemaining <= 0 ? 0.0 : _totalDue;
+  set totalDue(double value) => _totalDue = value;
   double netPromissoryNote = 0.0;
   double advancePayment = 0.0;
   List<Map<String, dynamic>> installments = [];
@@ -43,8 +54,227 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
     _fetchCustomerData();
   }
 
+  final _paymentEdits = PaymentEditScheduler();
+
+  Future<void> _rescheduleInstallments() async {
+    _paymentEdits.flush();
+    if (isSaving || installments.isEmpty) return;
+    if (installments.any((row) {
+      final number = (row['month_number'] as num?)?.toInt();
+      return number != null &&
+          noteControllers[number] != null &&
+          noteControllers[number]!.text != (row['payment_note'] ?? '');
+    })) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('احفظ تعديلات الملاحظات أولاً')),
+      );
+      return;
+    }
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => RescheduleInstallmentsDialog(installments: installments),
+    );
+    if (result == null || !mounted) return;
+    final start = result['start'] as int;
+    final end = result['end'] as int;
+    final rows = result['rows'] as List<Map<String, dynamic>>;
+    final replacement = <double>[
+      for (final row in rows)
+        for (int i = 0; i < (row['months'] as int); i++)
+          installmentHalalas(row['amount'] as num) / 100,
+    ];
+    final target = installments
+        .sublist(start, end + 1)
+        .fold<int>(
+          0,
+          (sum, row) =>
+              sum + installmentHalalas(row['installment_amount'] as num),
+        );
+    if (replacement.fold<int>(0, (sum, n) => sum + installmentHalalas(n)) !=
+            target ||
+        (end < installments.length - 1 &&
+            replacement.length != end - start + 1))
+      return;
+    setState(() => isSaving = true);
+    try {
+      final customer = FirebaseFirestore.instance
+          .collection('installments')
+          .doc(widget.customerId);
+      final snapshot = await customer.collection('payments').get();
+      final refs = <int, DocumentReference<Map<String, dynamic>>>{};
+      for (final doc in snapshot.docs) {
+        final number = (doc.data()['month_number'] as num?)?.toInt();
+        if (number == null || refs.containsKey(number)) {
+          throw StateError('أرقام الأقساط غير متسقة');
+        }
+        refs[number] = doc.reference;
+      }
+      final planned = <Map<String, dynamic>>[
+        for (int i = 0; i < start; i++)
+          Map<String, dynamic>.from(installments[i]),
+        for (int i = 0; i < replacement.length; i++)
+          {
+            'installment_amount': replacement[i],
+            'month_name': _rescheduleMonthName(start, i),
+            'payment_amount': null,
+            'payment_status': 'غير مسدد',
+            'payment_date': '',
+            'payment_note': '',
+          },
+        for (int i = end + 1; i < installments.length; i++)
+          Map<String, dynamic>.from(installments[i]),
+      ];
+      final periods = <Map<String, dynamic>>[];
+      int paid = installmentHalalas(advancePayment);
+      int scheduled = installmentHalalas(advancePayment);
+      final net = installmentHalalas(netPromissoryNote);
+      final profit = (carDetails['اجمالى الربح'] as num? ?? 0).toDouble();
+      final ratio = net == 0 ? 0.0 : profit * 100 / net;
+      double due = 0;
+      final writes = <Map<String, dynamic>>[];
+      for (int i = 0; i < planned.length; i++) {
+        final row = planned[i];
+        final amount = row['installment_amount'] as num;
+        if (periods.isNotEmpty &&
+            installmentHalalas(periods.last['amount'] as num) ==
+                installmentHalalas(amount)) {
+          periods.last['months'] = (periods.last['months'] as int) + 1;
+        } else {
+          periods.add({'months': 1, 'amount': amount});
+        }
+        final payment = row['payment_amount'] as num?;
+        final previousScheduled = scheduled;
+        scheduled += installmentHalalas(amount);
+        paid += installmentHalalas(payment ?? 0);
+        final rowDue =
+            payment == null
+                ? 0
+                : installmentHalalas(amount) - installmentHalalas(payment);
+        due += rowDue / 100;
+        writes.add({
+          'month_number': i + 1,
+          'month_name': row['month_name'],
+          'installment_amount': amount,
+          if (i >= start && i < start + replacement.length) ...{
+            'payment_amount': null,
+            'payment_status': 'غير مسدد',
+            'payment_date': '',
+            'payment_note': '',
+            'expected_profit':
+                ((scheduled * ratio).round() -
+                    (previousScheduled * ratio).round()) /
+                100,
+            'collected_profit': 0.0,
+          },
+          'amount_paid': paid / 100,
+          'remaining_amount': (net - paid) / 100,
+          'due_amount': rowDue / 100,
+        });
+      }
+      final numbers = <int>{
+        ...refs.keys,
+        for (int i = 1; i <= writes.length; i++) i,
+      };
+      if (numbers.length + 1 > 500)
+        throw StateError('عدد الأقساط يتجاوز حد الحفظ');
+      final months = writes.length;
+      final remaining = (net - paid) / 100;
+      {
+        final batch = FirebaseFirestore.instance.batch();
+        final current = await customer.get();
+        final data = current.data();
+        if (data == null ||
+            installmentHalalas(data['net_promissory_note'] as num? ?? 0) !=
+                net ||
+            installmentHalalas(data['advance_payment'] as num? ?? 0) !=
+                installmentHalalas(advancePayment)) {
+          throw StateError('تغيرت بيانات العميل، أعد فتح الجدول');
+        }
+        for (final entry in refs.entries) {
+          final doc = snapshot.docs.firstWhere((d) => d.reference == entry.value);
+          final stored = doc.data();
+          final index = entry.key - 1;
+          if (stored == null ||
+              index < 0 ||
+              index >= installments.length ||
+              stored['payment_amount'] !=
+                  installments[index]['payment_amount'] ||
+              stored['installment_amount'] !=
+                  installments[index]['installment_amount'] ||
+              (stored['payment_note'] ?? '') !=
+                  (installments[index]['payment_note'] ?? '') ||
+              (stored['payment_date'] ?? '') !=
+                  (installments[index]['payment_date'] ?? '')) {
+            throw StateError(
+              'تغيرت بيانات السداد أو توجد تعديلات غير محفوظة. احفظها وأعد فتح الجدول',
+            );
+          }
+        }
+        final newRefs = <int, DocumentReference<Map<String, dynamic>>>{};
+        for (int i = 0; i < writes.length; i++) {
+          if (refs.containsKey(i + 1)) continue;
+          final ref = customer.collection('payments').doc('month_${i + 1}');
+          if (refs.values.contains(ref) || (await ref.get()).exists) {
+            throw StateError('تغير جدول السداد، أعد فتح الجدول');
+          }
+          newRefs[i + 1] = ref;
+        }
+        for (int i = 0; i < writes.length; i++) {
+          final ref =
+              refs[i + 1] ??
+              newRefs[i + 1]!;
+          batch.set(ref, writes[i], SetOptions(merge: true));
+        }
+        for (final entry in refs.entries) {
+          if (entry.key > writes.length) batch.delete(entry.value);
+        }
+        batch.update(customer, {
+          'payment_system': 'periods',
+          'payment_periods': periods,
+          'profit_ratio': ratio,
+          'duration_months': months,
+          'monthly_installment': months == 0 ? 0 : netPromissoryNote / months,
+          'monthly_profit': months == 0 ? 0 : profit / months,
+          'total_paid': paid / 100,
+          'total_remaining': remaining,
+          'total_due': remaining <= 0 ? 0 : due,
+          'last_update': FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
+      }
+      if (!mounted) return;
+      await _fetchCustomerData();
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم حفظ إعادة تقسيم الأقساط'),
+            duration: Duration(seconds: 1),
+          ),
+        );
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('تعذر حفظ التقسيم: $e')));
+    } finally {
+      if (mounted) setState(() => isSaving = false);
+    }
+  }
+
+  String _rescheduleMonthName(int start, int offset) {
+    final parts = installments[start]['month_name'].toString().split('/');
+    final month = parts.length == 2 ? int.tryParse(parts[0]) : null;
+    final year = parts.length == 2 ? int.tryParse(parts[1]) : null;
+    if (month == null || year == null || month < 1 || month > 12) {
+      throw StateError('تاريخ بداية التقسيم غير صالح');
+    }
+    final date = DateTime(year, month + offset);
+    return '${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
   @override
   void dispose() {
+    _paymentEdits.dispose();
     for (var controller in noteControllers.values) {
       controller.dispose();
     }
@@ -179,6 +409,10 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
           durationMonths = (data["duration_months"] as num?)?.toDouble() ?? 0.0;
           monthlyInstallment =
               (data["monthly_installment"] as num?)?.toDouble() ?? 0.0;
+          profitRatio =
+              data['payment_system'] == 'periods'
+                  ? (data['profit_ratio'] as num?)?.toDouble()
+                  : null;
           advancePayment = (data["advance_payment"] as num?)?.toDouble() ?? 0.0;
           netPromissoryNote =
               (data["net_promissory_note"] as num?)?.toDouble() ?? 0.0;
@@ -200,6 +434,8 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
         }
 
         Map<String, dynamic> updatedCarDetails = {
+          'payment_system': data['payment_system'],
+          'payment_periods': data['payment_periods'],
           "customer_name": customerName,
           "cars": cars,
           "رقم الكمبيالة": data["promissory_note_number"] ?? "-",
@@ -234,7 +470,8 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
           "customer_check": data["customer_check"] ?? "",
           "customer_mortgage": data["customer_mortgage"] ?? "",
           "guarantor_bond_date": data["guarantor_bond_date"] ?? "",
-          "guarantor_bond_expiry_date": data["guarantor_bond_expiry_date"] ?? "",
+          "guarantor_bond_expiry_date":
+              data["guarantor_bond_expiry_date"] ?? "",
           "guarantor_check": data["guarantor_check"] ?? "",
           "guarantor_mortgage": data["guarantor_mortgage"] ?? "",
         };
@@ -279,6 +516,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
               "month_number": paymentData["month_number"],
               "month_name": paymentData["month_name"] ?? "",
               "installment_amount": installmentAmount,
+              "expected_profit": paymentData["expected_profit"],
               "payment_amount": paidAmount,
               "payment_status":
                   paymentData["payment_status"] ??
@@ -290,10 +528,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
               "payment_date": paymentData["payment_date"]?.toString() ?? "",
               "payment_note": paymentData["payment_note"] ?? "",
               "paymentAmountController": TextEditingController(
-                text:
-                    paidAmount != null
-                        ? NumberFormat('#,###', 'ar').format(paidAmount.toInt())
-                        : "",
+                text: paidAmount != null ? formatPaymentAmount(paidAmount) : "",
               ),
             });
           }
@@ -305,6 +540,8 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
           );
         }
 
+        updatedCarDetails['can_edit_periods'] =
+            (runningTotalPaid * 100).round() == (advancePayment * 100).round();
         setState(() {
           carDetails = updatedCarDetails;
           installments = fetchedInstallments;
@@ -540,7 +777,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
   //       showSuccessDialog = true;
   //     });
 
-  //     Future.delayed(const Duration(seconds: 2), () {
+  //     Future.delayed(const Duration(seconds: 1), () {
   //       if (mounted) setState(() => showSuccessDialog = false);
   //     });
   //   } catch (e) {
@@ -551,6 +788,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
   //   }
   // }
   Future<void> _saveChanges({bool notify = false}) async {
+    _paymentEdits.flush();
     if (isSaving) return;
 
     // ✅ الاختيار الافتراضي: حفظ + إرسال تنبيه
@@ -597,6 +835,21 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
             "month_number": installment["month_number"],
             "month_name": installment["month_name"],
             "installment_amount": installment["installment_amount"],
+            if (profitRatio != null)
+              "expected_profit":
+                  installment["expected_profit"] ??
+                  (((installment["installment_amount"] as num) *
+                              profitRatio! *
+                              100)
+                          .round() /
+                      100),
+            if (profitRatio != null)
+              "collected_profit":
+                  (((installment["payment_amount"] as num? ?? 0) *
+                              profitRatio! *
+                              100)
+                          .round() /
+                      100),
             "payment_amount": installment["payment_amount"],
             "payment_status": installment["payment_status"],
             "amount_paid": installment["amount_paid"],
@@ -619,7 +872,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
         await _sendWhatsAppNotification();
       }
 
-      Future.delayed(const Duration(seconds: 2), () {
+      Future.delayed(const Duration(seconds: 1), () {
         if (mounted) setState(() => showSuccessDialog = false);
       });
     } catch (e) {
@@ -766,6 +1019,10 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 final newAmount = double.tryParse(controller.text) ?? 0.0;
                 setState(() {
                   installment["installment_amount"] = newAmount;
+                  if (profitRatio != null) {
+                    installment["expected_profit"] =
+                        (newAmount * profitRatio! * 100).round() / 100;
+                  }
                   _updateCalculationsAfterEdit(index);
                 });
                 Navigator.pop(context);
@@ -1111,7 +1368,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
       appBar: AppBar(
         centerTitle: true,
         title: Text(
-          customerName,
+          '${widget.serialNumber == null ? '' : '( ${widget.serialNumber} ) - '}$customerName',
           style: const TextStyle(
             fontFamily: 'Amiri',
             color: Colors.yellow,
@@ -1142,7 +1399,9 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                         moveToExpired: _moveToExpiredInstallments,
                       ),
                 ),
-              );
+              ).then((_) {
+                if (mounted) _fetchCustomerData();
+              });
             },
           ),
           // قائمة منسدلة للأزرار الأربعة
@@ -1173,6 +1432,9 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 case 'add':
                   _showAddInstallmentsDialog();
                   break;
+                case 'reschedule':
+                  _rescheduleInstallments();
+                  break;
                 case 'move_to_expired':
                   _moveToExpiredInstallments();
                   break;
@@ -1180,6 +1442,16 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
             },
             itemBuilder:
                 (context) => [
+                  const PopupMenuItem(
+                    value: 'reschedule',
+                    child: Row(
+                      children: [
+                        Icon(Icons.date_range, color: Colors.blue),
+                        SizedBox(width: 8),
+                        Text('إعادة تقسيم الفترات'),
+                      ],
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'delete_mode',
                     child: Row(
@@ -1486,7 +1758,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["installment_amount"] ??
@@ -1623,7 +1895,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 //                                         ),
                 //                                 child: Text(
                 //                                   NumberFormat(
-                //                                     '#,###',
+                //                                     '#,##0.##',
                 //                                     'ar',
                 //                                   ).format(
                 //                                     (installment["installment_amount"] ??
@@ -1686,7 +1958,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 //                                           0;
                 //                                       final formatted =
                 //                                           NumberFormat(
-                //                                             '#,###',
+                //                                             '#,##0.##',
                 //                                             'ar',
                 //                                           ).format(
                 //                                             number.toInt(),
@@ -1847,7 +2119,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["amount_paid"] ??
@@ -1874,7 +2146,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["remaining_amount"] ??
@@ -1901,7 +2173,7 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                 //                             child: Center(
                 //                               child: Text(
                 //                                 NumberFormat(
-                //                                   '#,###',
+                //                                   '#,##0.##',
                 //                                   'ar',
                 //                                 ).format(
                 //                                   (installment["due_amount"] ??
@@ -2292,12 +2564,11 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["installment_amount"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                            0.0),
                                                       ),
                                                       style: const TextStyle(
                                                         fontFamily: 'Amiri',
@@ -2437,12 +2708,11 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                                                               ),
                                                       child: Text(
                                                         NumberFormat(
-                                                          '#,###',
+                                                          '#,##0.##',
                                                           'ar',
                                                         ).format(
                                                           (installment["installment_amount"] ??
-                                                                  0.0)
-                                                              .toInt(),
+                                                              0.0),
                                                         ),
                                                         style: const TextStyle(
                                                           fontFamily: 'Amiri',
@@ -2471,81 +2741,21 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                                                             FontWeight.bold,
                                                       ),
                                                       keyboardType:
-                                                          TextInputType.number,
+                                                          TextInputType.numberWithOptions(
+                                                            decimal: true,
+                                                          ),
                                                       textAlign:
                                                           TextAlign.center,
-                                                      inputFormatters: [
-                                                        FilteringTextInputFormatter.allow(
-                                                          RegExp(
-                                                            r'^[\d,٬]*\.?\d{0,2}',
-                                                          ),
-                                                        ),
-                                                        TextInputFormatter.withFunction((
-                                                          oldValue,
-                                                          newValue,
-                                                        ) {
-                                                          try {
-                                                            final text =
-                                                                newValue.text
-                                                                    .replaceAll(
-                                                                      ',',
-                                                                      '',
-                                                                    )
-                                                                    .replaceAll(
-                                                                      '٬',
-                                                                      '',
-                                                                    );
-                                                            if (text.isEmpty)
-                                                              return newValue;
-                                                            final cursorPosition =
-                                                                newValue
-                                                                    .selection
-                                                                    .base
-                                                                    .offset;
-                                                            final number =
-                                                                double.tryParse(
-                                                                  text,
-                                                                ) ??
-                                                                0;
-                                                            final formatted =
-                                                                NumberFormat(
-                                                                  '#,###',
-                                                                  'ar',
-                                                                ).format(
-                                                                  number
-                                                                      .toInt(),
-                                                                );
-                                                            int
-                                                            newCursorPosition =
-                                                                cursorPosition +
-                                                                (formatted
-                                                                        .length -
-                                                                    newValue
-                                                                        .text
-                                                                        .length);
-                                                            newCursorPosition =
-                                                                newCursorPosition
-                                                                    .clamp(
-                                                                      0,
-                                                                      formatted
-                                                                          .length,
-                                                                    );
-                                                            return newValue.copyWith(
-                                                              text: formatted,
-                                                              selection:
-                                                                  TextSelection.collapsed(
-                                                                    offset:
-                                                                        newCursorPosition,
-                                                                  ),
-                                                            );
-                                                          } catch (e) {
-                                                            return newValue;
-                                                          }
-                                                        }),
+                                                      inputFormatters: const [
+                                                        PaymentThousandsInputFormatter(),
                                                       ],
                                                       onChanged: (value) {
-                                                        String numericValue =
-                                                            value
+                                                        _paymentEdits.schedule(
+                                                          installment["paymentAmountController"]
+                                                              as Object,
+                                                          () {
+                                                            String
+                                                            numericValue = value
                                                                 .replaceAll(
                                                                   ',',
                                                                   '',
@@ -2554,24 +2764,24 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                                                                   '٬',
                                                                   '',
                                                                 );
-                                                        double? newPayment =
-                                                            value.isEmpty
-                                                                ? null
-                                                                : (double.tryParse(
-                                                                      numericValue,
-                                                                    ) ??
-                                                                    0.0);
-                                                        setState(() {
-                                                          installment["payment_amount"] =
-                                                              newPayment;
-                                                          installment["payment_status"] =
-                                                              (newPayment !=
-                                                                      null)
-                                                                  ? "مسدد"
-                                                                  : "غير مسدد";
-                                                        });
-                                                        _updateAllCalculations();
-                                                        setState(() {});
+                                                            double? newPayment =
+                                                                value.isEmpty
+                                                                    ? null
+                                                                    : (double.tryParse(
+                                                                          numericValue,
+                                                                        ) ??
+                                                                        0.0);
+                                                            installment["payment_amount"] =
+                                                                newPayment;
+                                                            installment["payment_status"] =
+                                                                (newPayment !=
+                                                                        null)
+                                                                    ? "مسدد"
+                                                                    : "غير مسدد";
+                                                            _updateAllCalculations();
+                                                            setState(() {});
+                                                          },
+                                                        );
                                                       },
                                                       decoration: InputDecoration(
                                                         border:
@@ -2684,12 +2894,11 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["amount_paid"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                            0.0),
                                                       ),
                                                       style: TextStyle(
                                                         fontFamily: 'Amiri',
@@ -2712,12 +2921,11 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["remaining_amount"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                            0.0),
                                                       ),
                                                       style: TextStyle(
                                                         fontFamily: 'Amiri',
@@ -2740,12 +2948,11 @@ class _InstallmentDetailsScreenState extends State<InstallmentDetailsScreen> {
                                                   child: Center(
                                                     child: Text(
                                                       NumberFormat(
-                                                        '#,###',
+                                                        '#,##0.##',
                                                         'ar',
                                                       ).format(
                                                         (installment["due_amount"] ??
-                                                                0.0)
-                                                            .toInt(),
+                                                            0.0),
                                                       ),
                                                       style: TextStyle(
                                                         fontFamily: 'Amiri',

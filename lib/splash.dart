@@ -1,3 +1,4 @@
+import 'package:su_hesapey25/widgets/tebr_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:su_hesapey25/dashboard_screen.dart';
@@ -76,18 +77,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
             // صورة اللوجو مع Animation
             FadeTransition(
               opacity: _fadeAnimation,
-              child: Center(
-                child: CircleAvatar(
-                  radius: 80,
-                  backgroundColor: Colors.white,
-                  child: CircleAvatar(
-                    radius: 75,
-                    backgroundImage:
-                    //  AssetImage('images/Hesapey.png'),
-                    AssetImage('images/logo.jpg'),
-                  ),
-                ),
-              ),
+              child: Center(child: const TebrLogo(width: 340, height: 145)),
             ),
 
             SizedBox(height: 20),
@@ -98,7 +88,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
               child: Column(
                 children: [
                   Text(
-                    'المزهر',
+                    'TIBR | تِبْر',
                     style: TextStyle(
                       fontSize: 45,
                       fontWeight: FontWeight.bold,

@@ -1,3 +1,4 @@
+import 'package:su_hesapey25/widgets/tebr_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:su_hesapey25/dashboard_screen.dart';
 import 'package:su_hesapey25/edit_login.dart';
@@ -29,6 +30,8 @@ class DrawerMenu extends StatelessWidget {
           padding: EdgeInsets.zero,
           children: [
             DrawerHeader(
+              padding: EdgeInsets.zero,
+              margin: EdgeInsets.zero,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -39,37 +42,26 @@ class DrawerMenu extends StatelessWidget {
                   end: Alignment.bottomRight,
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // SizedBox(height: 5),
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: Colors.white,
-                    backgroundImage: AssetImage('images/logo.jpg'),
-                    onBackgroundImageError:
-                        (e, stackTrace) =>
-                            Icon(Icons.error), // fallback إذا فشل تحميل الصورة
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white, // إطار أزرق حول الصورة
-                        ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const TebrLogo(mark: true, width: 156, height: 76),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'TIBR | تِبْر للأقساط',
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Amiri',
                       ),
                     ),
-                  ),
-                  // SizedBox(height: 10),
-                  Text(
-                    'المزهر',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Amiri', // خط مخصص
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             SizedBox(height: 20),
@@ -152,7 +144,7 @@ class DrawerMenu extends StatelessWidget {
             SizedBox(height: 20),
             _buildDrawerItem(
               context,
-              'الإنتقال الى المزهر للعقارات',
+              'الإنتقال الى TIBR | تِبْر للعقارات',
               HomesSplash(),
               Icons.home_outlined,
             ),

@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="su_hesapey25"
+        android:label="TIBR | تِبْر"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

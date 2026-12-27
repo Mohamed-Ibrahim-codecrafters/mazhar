@@ -10,7 +10,7 @@ class GoProgram extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          ' المزهر ',
+          ' TIBR | تِبْر ',
           style: TextStyle(
             color: Colors.yellow,
             fontSize: 30,
